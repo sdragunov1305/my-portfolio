@@ -2,6 +2,7 @@ import type { VlogBodyBlock } from "@/data/vlog-types";
 import { batWhiteRetrospectiveBlocks } from "@/data/bat-white-retrospective-blocks";
 import { deliverymanPostmortem2Blocks } from "@/data/deliveryman-postmortem-2-blocks";
 import { mediumEducationInnovationBlocks } from "@/data/medium-education-innovation-blocks";
+import { bingoFarmDevlogBlocks, bingoFarmMedia } from "@/data/bingo-farm-devlog-blocks";
 import postedVlogsJson from "../../data/posted-vlogs.json";
 
 /**
@@ -230,8 +231,38 @@ const LINKEDIN_BAT_RETRO =
 const LINKEDIN_DELIVERYMAN_POSTMORTEM_2 =
   "https://www.linkedin.com/pulse/adventures-deliveryman-postmortem-part-2-lessons-from-ne2kf/";
 
+/** Пост-девлог прототипа «Бинго-ферма» — открывается и из своего блока, и из Latest Updates */
+export const bingoFarmVlog: VlogItem = {
+  id: "bingo-farm-one-day",
+  title: "Bingo Farm: 14 versions in one day",
+  date: "2026-12-22",
+  excerpt:
+    "A Godot prototype from a text table to a farm where crops morph into fighters, crows raid at night and miracles shuffle the field. GIFs, what got cut, open questions.",
+  image: bingoFarmMedia.cover,
+  fullText: "",
+  bodyBlocks: bingoFarmDevlogBlocks,
+};
+
+/**
+ * Отдельный блок «Prototype diary» на главной (между баннером текущей игры и подкастами).
+ * Гифки лежат в public/devlogs/bingo-farm/.
+ */
+export const prototypeDiary = {
+  eyebrow: "Prototype diary",
+  title: "Bingo Farm",
+  text: "Bingo drum + farm + roguelike. Three ripe crops side by side turn into a critter, crows raid the beds at night, and something odd happens on the field every day. 14 versions in one day, made in Godot.",
+  readLabel: "Read the devlog",
+  clips: [
+    { src: bingoFarmMedia.combo, label: "Combos morph into fighters" },
+    { src: bingoFarmMedia.night, label: "Night raid" },
+    { src: bingoFarmMedia.morning, label: "Coins and miracles" },
+    { src: bingoFarmMedia.houses, label: "Houses buff critters" },
+  ],
+} as const;
+
 /** Влоги / новости для секции Latest Updates (портал-стиль) */
 export const vlogs: VlogItem[] = [
+  bingoFarmVlog,
   {
     id: "design-system-dna",
     title: "A Design System is more than just UI. It's your project's DNA. 🧬",

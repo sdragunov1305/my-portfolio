@@ -11,6 +11,8 @@ import {
   podcasts,
   postedVlogsFromFile,
   profile,
+  prototypeDiary,
+  bingoFarmVlog,
   siteUi,
   socialLinks,
   vlogs,
@@ -501,6 +503,51 @@ export default function Desktop() {
                   />
                 ) : null}
               </div>
+            </div>
+          </section>
+
+          {/* Prototype diary — отдельный блок с гифками текущего прототипа */}
+          <section
+            id="prototype-diary"
+            className="glass-news-section scroll-mt-8 w-full overflow-hidden px-5 py-8 sm:px-8 sm:py-10"
+            aria-label={prototypeDiary.eyebrow}
+          >
+            <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between sm:gap-6">
+              <div className="min-w-0 flex-1">
+                <p className="text-xs font-semibold uppercase tracking-[0.35em] text-amber-300/90">{prototypeDiary.eyebrow}</p>
+                <h2 className="mt-2 text-3xl font-extrabold tracking-tight text-white md:text-4xl">{prototypeDiary.title}</h2>
+                <p className="mt-3 max-w-3xl text-sm leading-relaxed text-white/72 sm:text-base">{prototypeDiary.text}</p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setSelectedVlog(bingoFarmVlog)}
+                className="inline-flex w-fit shrink-0 items-center justify-center border border-white/90 bg-transparent px-6 py-3 text-sm font-bold uppercase tracking-[0.15em] text-white transition hover:bg-white/10 focus:outline-none focus-visible:ring-2 focus-visible:ring-white/50"
+              >
+                {prototypeDiary.readLabel}
+              </button>
+            </div>
+            <div className="mt-7 grid grid-cols-1 gap-5 sm:grid-cols-2">
+              {prototypeDiary.clips.map((clip) => (
+                <button
+                  key={clip.src}
+                  type="button"
+                  onClick={() => setSelectedVlog(bingoFarmVlog)}
+                  aria-label={`${clip.label} — open devlog`}
+                  className="vlog-card flex flex-col overflow-hidden text-left focus:outline-none focus-visible:ring-2 focus-visible:ring-amber-300/60"
+                >
+                  <div className="relative aspect-[16/11] w-full overflow-hidden bg-black/50">
+                    {/* eslint-disable-next-line @next/next/no-img-element -- анимированный GIF */}
+                    <img
+                      src={withBasePath(clip.src)}
+                      alt={clip.label}
+                      loading="lazy"
+                      decoding="async"
+                      className="absolute inset-0 h-full w-full object-cover object-top"
+                    />
+                  </div>
+                  <span className="px-4 py-3 text-sm font-semibold text-white/85">{clip.label}</span>
+                </button>
+              ))}
             </div>
           </section>
 
