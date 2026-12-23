@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { withBasePath } from "@/lib/asset";
 
 // Tally form id for the playtest survey (tally.so/r/<id>). Empty = survey not live yet.
-const TALLY_FORM_ID = "";
+const TALLY_FORM_ID = "LD0aNG";
 
 export const metadata: Metadata = {
   title: "Farmingo — Playtest",
