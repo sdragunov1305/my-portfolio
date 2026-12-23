@@ -11,8 +11,6 @@ import {
   postedVlogsFromFile,
   profile,
   prototypeDiary,
-  bingoFarmVlog,
-  bingoFarmDay2Vlog,
   siteUi,
   socialLinks,
   vlogs,
@@ -351,6 +349,7 @@ export default function Desktop() {
   const [embeddedGame, setEmbeddedGame] = useState<GameEntry | null>(null);
   const [postedVlogs, setPostedVlogs] = useState<VlogItem[]>(postedVlogsFromFile);
   const podcastScrollRef = useRef<HTMLDivElement>(null);
+  const diaryScrollRef = useRef<HTMLDivElement>(null);
   const vlogScrollRef = useRef<HTMLDivElement>(null);
   const heroVideoRef = useRef<HTMLVideoElement>(null);
   const allVlogs = [...postedVlogs, ...vlogs];
@@ -474,7 +473,7 @@ export default function Desktop() {
             </div>
           </section>
 
-          {/* Prototype diary — отдельный блок с гифками текущего прототипа */}
+          {/* Prototype diary — горизонтальная лента девлогов, как у подкастов */}
           <section
             id="prototype-diary"
             className="glass-news-section scroll-mt-8 w-full overflow-hidden px-5 py-8 sm:px-8 sm:py-10"
@@ -486,44 +485,56 @@ export default function Desktop() {
                 <h2 className="mt-2 text-3xl font-extrabold tracking-tight text-white md:text-4xl">{prototypeDiary.title}</h2>
                 <p className="mt-3 max-w-3xl text-sm leading-relaxed text-white/72 sm:text-base">{prototypeDiary.text}</p>
               </div>
-              <div className="flex shrink-0 flex-wrap gap-3">
-              <button
-                type="button"
-                onClick={() => setSelectedVlog(bingoFarmDay2Vlog)}
-                className="inline-flex w-fit shrink-0 items-center justify-center border border-amber-300/90 bg-amber-300/10 px-6 py-3 text-sm font-bold uppercase tracking-[0.15em] text-white transition hover:bg-amber-300/20 focus:outline-none focus-visible:ring-2 focus-visible:ring-amber-300/60"
-              >
-                {prototypeDiary.readLabel2}
-              </button>
-              <button
-                type="button"
-                onClick={() => setSelectedVlog(bingoFarmVlog)}
-                className="inline-flex w-fit shrink-0 items-center justify-center border border-white/90 bg-transparent px-6 py-3 text-sm font-bold uppercase tracking-[0.15em] text-white transition hover:bg-white/10 focus:outline-none focus-visible:ring-2 focus-visible:ring-white/50"
-              >
-                {prototypeDiary.readLabel}
-              </button>
-              </div>
+              <HorizontalScrollArrows
+                scrollRef={diaryScrollRef}
+                prevAria={prototypeDiary.prevAria}
+                nextAria={prototypeDiary.nextAria}
+                className="flex shrink-0 items-center gap-1.5 self-start sm:self-end sm:pb-1"
+              />
             </div>
-            <div className="mt-7 grid grid-cols-1 gap-5 sm:grid-cols-2">
-              {prototypeDiary.clips.map((clip) => (
-                <button
-                  key={clip.src}
-                  type="button"
-                  onClick={() => setSelectedVlog(bingoFarmVlog)}
-                  aria-label={`${clip.label} — open devlog`}
-                  className="vlog-card flex flex-col overflow-hidden text-left focus:outline-none focus-visible:ring-2 focus-visible:ring-amber-300/60"
+            <div
+              ref={diaryScrollRef}
+              className="scrollbar-none mt-7 flex min-h-0 w-full flex-row items-stretch gap-5 overflow-x-auto overflow-y-hidden overscroll-x-contain py-2 [-webkit-overflow-scrolling:touch] snap-x snap-mandatory"
+              role="list"
+            >
+              {prototypeDiary.entries.map((entry) => (
+                <div
+                  key={entry.vlog.id}
+                  role="listitem"
+                  className="w-[min(320px,calc(100vw-2.5rem))] shrink-0 snap-center sm:w-[380px]"
                 >
-                  <div className="relative aspect-[16/11] w-full overflow-hidden bg-black/50">
-                    {/* eslint-disable-next-line @next/next/no-img-element -- анимированный GIF */}
-                    <img
-                      src={withBasePath(clip.src)}
-                      alt={clip.label}
-                      loading="lazy"
-                      decoding="async"
-                      className="absolute inset-0 h-full w-full object-cover object-top"
-                    />
-                  </div>
-                  <span className="px-4 py-3 text-sm font-semibold text-white/85">{clip.label}</span>
-                </button>
+                  <button
+                    type="button"
+                    onClick={() => setSelectedVlog(entry.vlog)}
+                    aria-label={`Open devlog: ${entry.vlog.title}`}
+                    className="vlog-card flex h-full min-h-0 w-full cursor-pointer flex-col overflow-hidden text-left focus:outline-none focus-visible:ring-2 focus-visible:ring-amber-300/60"
+                  >
+                    <div className="relative aspect-[16/11] w-full shrink-0 overflow-hidden bg-black/50">
+                      {/* eslint-disable-next-line @next/next/no-img-element -- может быть анимированный GIF */}
+                      <img
+                        src={withBasePath(entry.cover)}
+                        alt=""
+                        loading="lazy"
+                        decoding="async"
+                        className="absolute inset-0 h-full w-full object-cover object-top"
+                      />
+                      <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/80 via-transparent to-transparent" />
+                      <span className="absolute left-3 top-3 rounded-full bg-amber-300 px-3 py-1 text-xs font-bold text-[#2a1606]">
+                        {entry.tag}
+                      </span>
+                      <time
+                        className="absolute right-3 top-3 rounded-full border border-white/15 bg-black/45 px-2.5 py-1 text-[11px] font-medium text-white/90 backdrop-blur-md"
+                        dateTime={entry.vlog.date}
+                      >
+                        {formatVlogDate(entry.vlog.date)}
+                      </time>
+                    </div>
+                    <div className="flex min-h-0 flex-1 flex-col px-4 pb-4 pt-3.5">
+                      <h3 className="line-clamp-2 text-lg font-bold leading-snug tracking-tight text-white">{entry.vlog.title}</h3>
+                      <p className="mt-2 line-clamp-3 text-sm leading-relaxed text-white/65">{entry.vlog.excerpt}</p>
+                    </div>
+                  </button>
+                </div>
               ))}
             </div>
           </section>

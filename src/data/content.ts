@@ -267,13 +267,12 @@ export const prototypeDiary = {
   eyebrow: "Prototype diary",
   title: "Bingo Farm",
   text: "Bingo drum + farm + roguelike. Three ripe crops side by side turn into a critter, crows raid the beds at night, and something odd happens on the field every day. 14 versions in one day, made in Godot.",
-  readLabel: "Day 1: 14 versions",
-  readLabel2: "Day 2: the village",
-  clips: [
-    { src: bingoFarmMedia.combo, label: "Combos morph into fighters" },
-    { src: bingoFarmMedia.night, label: "Night raid" },
-    { src: bingoFarmMedia.morning, label: "Coins and miracles" },
-    { src: bingoFarmMedia.houses, label: "Houses buff critters" },
+  prevAria: "Previous devlog",
+  nextAria: "Next devlog",
+  /** Newest first. Each card opens its post; `cover` may be a GIF. */
+  entries: [
+    { tag: "Day 2", vlog: bingoFarmDay2Vlog, cover: bingoFarmDay2Media.full },
+    { tag: "Day 1", vlog: bingoFarmVlog, cover: bingoFarmMedia.combo },
   ],
 } as const;
 
