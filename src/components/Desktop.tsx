@@ -393,6 +393,19 @@ export default function Desktop() {
     };
   }, [selectedVlog, selectedVideo, embeddedGame]);
 
+  // Browser / phone "back" closes an open article instead of leaving the site.
+  const vlogOpen = selectedVlog != null;
+  useEffect(() => {
+    if (!vlogOpen) return;
+    window.history.pushState({ vlog: true }, "");
+    const onPop = () => setSelectedVlog(null);
+    window.addEventListener("popstate", onPop);
+    return () => {
+      window.removeEventListener("popstate", onPop);
+      if (window.history.state?.vlog) window.history.back();
+    };
+  }, [vlogOpen]);
+
   useEffect(() => {
     if (!selectedVlog && !selectedVideo && !embeddedGame) return;
     const onKey = (e: KeyboardEvent) => {
@@ -812,17 +825,33 @@ export default function Desktop() {
             className="vlog-modal-panel relative flex max-h-[min(92vh,920px)] w-full max-w-3xl flex-col overflow-hidden rounded-[1.85rem] border border-violet-300/20 bg-[rgba(10,8,22,0.94)] shadow-[0_40px_120px_rgba(10,6,35,0.75),0_0_80px_rgba(109,40,217,0.18),inset_0_1px_0_rgba(255,255,255,0.16)] backdrop-blur-2xl"
             onMouseDown={(e) => e.stopPropagation()}
           >
-            <button
-              type="button"
-              onClick={() => setSelectedVlog(null)}
-              aria-label="Close article"
-              className="absolute right-3 top-3 z-10 flex h-10 w-10 items-center justify-center rounded-full border border-white/18 bg-black/55 text-white/90 backdrop-blur-md transition hover:border-white/40 hover:bg-black/75 hover:text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-white/40"
-            >
-              <svg className="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} aria-hidden>
-                <path strokeLinecap="round" strokeLinejoin="round" d="M6 18L18 6M6 6l12 12" />
-              </svg>
-            </button>
-            <div className="min-h-0 flex-1 overflow-y-auto overscroll-y-contain">
+            {(() => {
+              const i = allVlogs.findIndex((v) => v.id === selectedVlog.id);
+              const newer = i > 0 ? allVlogs[i - 1] : null;
+              const older = i >= 0 && i < allVlogs.length - 1 ? allVlogs[i + 1] : null;
+              const nav =
+                "inline-flex min-h-11 min-w-0 items-center gap-2 rounded-full border border-white/15 bg-white/5 px-4 py-2 text-sm font-semibold text-white/85 transition hover:border-white/35 hover:bg-white/10 hover:text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-white/40";
+              return (
+                <header className="flex shrink-0 flex-wrap items-center gap-2 border-b border-white/10 bg-[rgba(10,8,22,0.97)] px-4 py-3 sm:px-6">
+                  <button type="button" onClick={() => setSelectedVlog(null)} className={`${nav} border-violet-300/40 bg-violet-500/15`}>
+                    <span aria-hidden>←</span> {siteUi.vlogs.backLabel}
+                  </button>
+                  <div className="ml-auto flex min-w-0 flex-wrap gap-2">
+                    {newer ? (
+                      <button type="button" onClick={() => setSelectedVlog(newer)} className={nav} title={newer.title}>
+                        {siteUi.vlogs.newerLabel}
+                      </button>
+                    ) : null}
+                    {older ? (
+                      <button type="button" onClick={() => setSelectedVlog(older)} className={nav} title={older.title}>
+                        {siteUi.vlogs.olderLabel} <span aria-hidden>→</span>
+                      </button>
+                    ) : null}
+                  </div>
+                </header>
+              );
+            })()}
+            <div key={selectedVlog.id} className="min-h-0 flex-1 overflow-y-auto overscroll-y-contain">
               <div className="relative aspect-[16/9] min-h-[180px] w-full shrink-0 bg-black/50 sm:min-h-[220px]">
                 {selectedVlog.image ? (
                   <Image

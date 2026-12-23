@@ -95,6 +95,9 @@ export const siteUi = {
     nextAria: "Next podcasts",
   },
   vlogs: {
+    backLabel: "Back to site",
+    newerLabel: "Newer",
+    olderLabel: "Older",
     eyebrow: "Vlogs",
     title: "Latest Updates",
     readOnMedium: "Read on Medium",
