@@ -3,6 +3,7 @@ import { batWhiteRetrospectiveBlocks } from "@/data/bat-white-retrospective-bloc
 import { deliverymanPostmortem2Blocks } from "@/data/deliveryman-postmortem-2-blocks";
 import { mediumEducationInnovationBlocks } from "@/data/medium-education-innovation-blocks";
 import { bingoFarmDevlogBlocks, bingoFarmMedia } from "@/data/bingo-farm-devlog-blocks";
+import { bingoFarmDay2Blocks, bingoFarmDay2Media } from "@/data/bingo-farm-day2-blocks";
 import postedVlogsJson from "../../data/posted-vlogs.json";
 
 /**
@@ -243,6 +244,18 @@ export const bingoFarmVlog: VlogItem = {
   bodyBlocks: bingoFarmDevlogBlocks,
 };
 
+/** День 2 девлога «Бинго-фермы»: мета-деревня */
+export const bingoFarmDay2Vlog: VlogItem = {
+  id: "bingo-farm-day-2-village",
+  title: "Bingo Farm, day 2: building a village between runs",
+  date: "2026-12-23",
+  excerpt:
+    "Competitors, what idle hits do between sessions, a village meta for Bingo Farm, and a bot simulation of how many hours it takes to build it.",
+  image: bingoFarmDay2Media.cover,
+  fullText: "",
+  bodyBlocks: bingoFarmDay2Blocks,
+};
+
 /**
  * Отдельный блок «Prototype diary» на главной (между баннером текущей игры и подкастами).
  * Гифки лежат в public/devlogs/bingo-farm/.
@@ -251,7 +264,8 @@ export const prototypeDiary = {
   eyebrow: "Prototype diary",
   title: "Bingo Farm",
   text: "Bingo drum + farm + roguelike. Three ripe crops side by side turn into a critter, crows raid the beds at night, and something odd happens on the field every day. 14 versions in one day, made in Godot.",
-  readLabel: "Read the devlog",
+  readLabel: "Day 1: 14 versions",
+  readLabel2: "Day 2: the village",
   clips: [
     { src: bingoFarmMedia.combo, label: "Combos morph into fighters" },
     { src: bingoFarmMedia.night, label: "Night raid" },
@@ -262,6 +276,7 @@ export const prototypeDiary = {
 
 /** Влоги / новости для секции Latest Updates (портал-стиль) */
 export const vlogs: VlogItem[] = [
+  bingoFarmDay2Vlog,
   bingoFarmVlog,
   {
     id: "design-system-dna",

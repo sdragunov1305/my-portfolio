@@ -7,12 +7,12 @@ import {
   games,
   gamesLogoPath,
   hero,
-  featuredGame,
   podcasts,
   postedVlogsFromFile,
   profile,
   prototypeDiary,
   bingoFarmVlog,
+  bingoFarmDay2Vlog,
   siteUi,
   socialLinks,
   vlogs,
@@ -461,51 +461,6 @@ export default function Desktop() {
             </div>
           </section>
 
-          <section
-            className="relative w-full overflow-hidden rounded-3xl border border-violet-400/35 bg-[#0c0818] shadow-[0_0_40px_rgba(124,58,237,0.28),0_28px_80px_rgba(8,4,24,0.55)]"
-            aria-label="Current game"
-          >
-            <div className="flex min-h-[min(240px,50vw)] flex-col sm:min-h-[268px] sm:flex-row">
-              <div className="relative z-10 flex flex-1 flex-col justify-center px-6 py-10 sm:px-10 sm:py-12">
-                <p className="text-sm text-white/75">{featuredGame.eyebrow}</p>
-                <h2 className="mt-2 text-[clamp(1.75rem,4.5vw,2.75rem)] font-extrabold tracking-tight text-white">
-                  {featuredGame.title}
-                </h2>
-                <a
-                  href={featuredGame.devlogHref}
-                  target="_blank"
-                  rel="noreferrer"
-                  className="mt-8 inline-flex w-fit min-w-[160px] items-center justify-center border border-white/90 bg-transparent px-8 py-3 text-sm font-bold uppercase tracking-[0.15em] text-white transition hover:bg-white/10 focus:outline-none focus-visible:ring-2 focus-visible:ring-white/50"
-                >
-                  {featuredGame.devlogLabel}
-                </a>
-              </div>
-              <div className="relative min-h-[220px] w-full shrink-0 overflow-hidden bg-black/40 sm:min-h-0 sm:w-[min(48%,520px)]">
-                {featuredGame.video ? (
-                  <video
-                    className="absolute inset-0 h-full w-full object-cover"
-                    autoPlay
-                    muted
-                    loop
-                    playsInline
-                    preload="metadata"
-                    aria-hidden
-                  >
-                    <source src={withBasePath(featuredGame.video)} type="video/mp4" />
-                  </video>
-                ) : featuredGame.photo ? (
-                  <Image
-                    src={featuredGame.photo}
-                    alt=""
-                    fill
-                    className="object-cover"
-                    sizes="(max-width: 640px) 100vw, 520px"
-                  />
-                ) : null}
-              </div>
-            </div>
-          </section>
-
           {/* Prototype diary — отдельный блок с гифками текущего прототипа */}
           <section
             id="prototype-diary"
@@ -518,6 +473,14 @@ export default function Desktop() {
                 <h2 className="mt-2 text-3xl font-extrabold tracking-tight text-white md:text-4xl">{prototypeDiary.title}</h2>
                 <p className="mt-3 max-w-3xl text-sm leading-relaxed text-white/72 sm:text-base">{prototypeDiary.text}</p>
               </div>
+              <div className="flex shrink-0 flex-wrap gap-3">
+              <button
+                type="button"
+                onClick={() => setSelectedVlog(bingoFarmDay2Vlog)}
+                className="inline-flex w-fit shrink-0 items-center justify-center border border-amber-300/90 bg-amber-300/10 px-6 py-3 text-sm font-bold uppercase tracking-[0.15em] text-white transition hover:bg-amber-300/20 focus:outline-none focus-visible:ring-2 focus-visible:ring-amber-300/60"
+              >
+                {prototypeDiary.readLabel2}
+              </button>
               <button
                 type="button"
                 onClick={() => setSelectedVlog(bingoFarmVlog)}
@@ -525,6 +488,7 @@ export default function Desktop() {
               >
                 {prototypeDiary.readLabel}
               </button>
+              </div>
             </div>
             <div className="mt-7 grid grid-cols-1 gap-5 sm:grid-cols-2">
               {prototypeDiary.clips.map((clip) => (
