@@ -29,6 +29,7 @@ export default function PlaytestPage() {
         >
           ← Back to site
         </a>
+        <a href={withBasePath("/playtest/ru/")} className="-mt-8 w-fit text-sm text-white/60 underline hover:text-white">Русская версия</a>
 
         <header className="flex flex-col gap-6">
           {/* eslint-disable-next-line @next/next/no-img-element */}
