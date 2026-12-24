@@ -86,8 +86,8 @@ export default function PlaytestPage() {
             />
           </div>
           <p className="text-sm text-white/60">
-            Runs in the browser, no install. On a phone, use “Open full screen” and turn it
-            sideways. Desktop Chrome or Firefox works best.
+            Best played on a computer (Chrome or Firefox), no install. Farmingo is a PC game —
+            on a phone it runs too, but use “Open full screen” and turn it sideways.
           </p>
         </section>
 
