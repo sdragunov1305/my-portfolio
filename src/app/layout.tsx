@@ -51,6 +51,12 @@ export default function RootLayout({
               "if(location.protocol==='http:'&&/fat-snail\\.com$/.test(location.hostname))location.replace('https://'+location.host+location.pathname+location.search+location.hash)",
           }}
         />
+        <script
+          data-goatcounter="https://fatsnail.goatcounter.com/count"
+          data-goatcounter-settings='{"allow_frame":true}'
+          async
+          src="//gc.zgo.at/count.js"
+        />
       </head>
       <body className="min-h-full flex flex-col">{children}</body>
     </html>
