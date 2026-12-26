@@ -3,6 +3,7 @@ import { batWhiteRetrospectiveBlocks } from "@/data/bat-white-retrospective-bloc
 import { deliverymanPostmortem2Blocks } from "@/data/deliveryman-postmortem-2-blocks";
 import { mediumEducationInnovationBlocks } from "@/data/medium-education-innovation-blocks";
 import { bingoFarmDevlogBlocks, bingoFarmMedia } from "@/data/bingo-farm-devlog-blocks";
+import { farmingoDay3Blocks, farmingoDay3Media } from "@/data/farmingo-day3-blocks";
 import { bingoFarmDay2Blocks, bingoFarmDay2Media } from "@/data/bingo-farm-day2-blocks";
 import postedVlogsJson from "../../data/posted-vlogs.json";
 
@@ -259,18 +260,31 @@ export const bingoFarmDay2Vlog: VlogItem = {
   bodyBlocks: bingoFarmDay2Blocks,
 };
 
+/** Дни 3–5: Farmingo, первый открытый плейтест */
+export const farmingoDay3Vlog: VlogItem = {
+  id: "farmingo-first-playtest",
+  title: "Farmingo, days 3–5: nobody reached day two",
+  date: "2026-12-26",
+  excerpt:
+    "Bingo Farm becomes Farmingo and opens to strangers in the browser. What changed, where players came from, and the counter that showed everyone leaving on day one.",
+  image: farmingoDay3Media.cover,
+  fullText: "",
+  bodyBlocks: farmingoDay3Blocks,
+};
+
 /**
  * Отдельный блок «Prototype diary» на главной (между баннером текущей игры и подкастами).
  * Гифки лежат в public/devlogs/bingo-farm/.
  */
 export const prototypeDiary = {
   eyebrow: "Prototype diary",
-  title: "Bingo Farm",
+  title: "Farmingo",
   text: "Bingo drum + farm + roguelike. Three ripe crops side by side turn into a critter, crows raid the beds at night, and something odd happens on the field every day. 14 versions in one day, made in Godot.",
   prevAria: "Previous devlog",
   nextAria: "Next devlog",
   /** Newest first. Each card opens its post; `cover` may be a GIF. */
   entries: [
+    { tag: "Days 3–5", vlog: farmingoDay3Vlog, cover: farmingoDay3Media.cover },
     { tag: "Day 2", vlog: bingoFarmDay2Vlog, cover: bingoFarmDay2Media.full },
     { tag: "Day 1", vlog: bingoFarmVlog, cover: bingoFarmMedia.combo },
   ],
@@ -278,6 +292,7 @@ export const prototypeDiary = {
 
 /** Влоги / новости для секции Latest Updates (портал-стиль) */
 export const vlogs: VlogItem[] = [
+  farmingoDay3Vlog,
   bingoFarmDay2Vlog,
   bingoFarmVlog,
   {
