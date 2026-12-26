@@ -15,7 +15,7 @@ export const farmingoDay3Media = {
 export const farmingoDay3Blocks: VlogBodyBlock[] = [
   {
     type: "p",
-    text: "In three days the prototype got a real name, a browser build anyone can open, and its first strangers. Four of them pressed Start. None of them reached the second morning. This post is about how I got there and what I'm changing.",
+    text: "In three days the prototype got a real name, a browser build anyone can open, and its first visitors. On the first evening I could measure, four people pressed Start and none of them reached the second morning. This post is about how I got there and what I'm changing.",
   },
   { type: "h2", text: "Bingo Farm is now Farmingo" },
   {
@@ -67,7 +67,7 @@ export const farmingoDay3Blocks: VlogBodyBlock[] = [
   },
   {
     type: "p",
-    text: "One technical trap for anyone shipping a Godot web build: it refuses to start on a plain http address. Some people saw a red error box instead of the farm until I forced https on the whole site.",
+    text: "One technical trap for anyone shipping a Godot web build: it refuses to start on a plain http address. I opened my own link on a phone and got a red error box instead of a farm. The whole site now forces https.",
   },
   { type: "h2", text: "The numbers" },
   {
@@ -86,11 +86,11 @@ export const farmingoDay3Blocks: VlogBodyBlock[] = [
   },
   {
     type: "p",
-    text: "It's a tiny sample, and some of those visits may be mine. Still, loading isn't the problem, and neither is anything I built for the end of the season. Everyone leaves during day one.",
+    text: "It's a tiny sample, and some of those visits may be mine. Still, loading isn't the problem, and neither is anything I built for the end of the season. Everyone the counter saw left during day one.",
   },
   {
     type: "p",
-    text: "The survey tells a nicer story: two answers, fun rated 5 and 4 out of 5, and both would wishlist it. But only people who play long enough see that survey, so I trust the counter more. The one complaint in it was useful: the weather balls are confusing.",
+    text: "The survey tells a nicer story. Two people played a full season before the counter could see them, rated the fun 5 and 4 out of 5, and would wishlist the game. But the people who quit early rarely fill in a survey, so I trust the counter more. The one complaint in it was useful: the weather balls are confusing.",
   },
   { type: "h2", text: "A graveyard detour" },
   {

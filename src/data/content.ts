@@ -263,10 +263,10 @@ export const bingoFarmDay2Vlog: VlogItem = {
 /** Дни 3–5: Farmingo, первый открытый плейтест */
 export const farmingoDay3Vlog: VlogItem = {
   id: "farmingo-first-playtest",
-  title: "Farmingo, days 3–5: nobody reached day two",
+  title: "Farmingo, days 3–5: first playtest, lost on day one",
   date: "2026-12-26",
   excerpt:
-    "Bingo Farm becomes Farmingo and opens to strangers in the browser. What changed, where players came from, and the counter that showed everyone leaving on day one.",
+    "Bingo Farm becomes Farmingo and opens to strangers in the browser. What changed, where players came from, and the counter that showed players leaving on day one.",
   image: farmingoDay3Media.cover,
   fullText: "",
   bodyBlocks: farmingoDay3Blocks,
