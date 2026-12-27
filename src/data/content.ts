@@ -3,6 +3,7 @@ import { batWhiteRetrospectiveBlocks } from "@/data/bat-white-retrospective-bloc
 import { deliverymanPostmortem2Blocks } from "@/data/deliveryman-postmortem-2-blocks";
 import { mediumEducationInnovationBlocks } from "@/data/medium-education-innovation-blocks";
 import { bingoFarmDevlogBlocks, bingoFarmMedia } from "@/data/bingo-farm-devlog-blocks";
+import { farmingoDay6Blocks, farmingoDay6Media } from "@/data/farmingo-day6-blocks";
 import { farmingoDay3Blocks, farmingoDay3Media } from "@/data/farmingo-day3-blocks";
 import { bingoFarmDay2Blocks, bingoFarmDay2Media } from "@/data/bingo-farm-day2-blocks";
 import postedVlogsJson from "../../data/posted-vlogs.json";
@@ -211,6 +212,8 @@ export type VlogItem = {
   date: string;
   excerpt: string;
   image: string;
+  /** Светлая обложка: не затемнять низ картинки */
+  lightCover?: boolean;
   /** Текст без медиа; если заданы bodyBlocks, в модалке показываются они */
   fullText: string;
   bodyBlocks?: VlogBodyBlock[];
@@ -272,6 +275,19 @@ export const farmingoDay3Vlog: VlogItem = {
   bodyBlocks: farmingoDay3Blocks,
 };
 
+/** День 6: аренда вместо боёв, ночные прогулки овощей, карандашный рисунок */
+export const farmingoDay6Vlog: VlogItem = {
+  id: "farmingo-vegetables-walk-at-night",
+  title: "Farmingo, day 6: the vegetables are only pretending",
+  date: "2026-12-27",
+  excerpt:
+    "One day, three versions: a battle game I dropped, a fixed first day, and a farm with rent instead of fights, where vegetables go for a walk at night.",
+  image: farmingoDay6Media.cover,
+  lightCover: true,
+  fullText: "",
+  bodyBlocks: farmingoDay6Blocks,
+};
+
 /**
  * Отдельный блок «Prototype diary» на главной (между баннером текущей игры и подкастами).
  * Гифки лежат в public/devlogs/bingo-farm/.
@@ -284,6 +300,7 @@ export const prototypeDiary = {
   nextAria: "Next devlog",
   /** Newest first. Each card opens its post; `cover` may be a GIF. */
   entries: [
+    { tag: "Day 6", vlog: farmingoDay6Vlog, cover: farmingoDay6Media.cover },
     { tag: "Days 3–5", vlog: farmingoDay3Vlog, cover: farmingoDay3Media.cover },
     { tag: "Day 2", vlog: bingoFarmDay2Vlog, cover: bingoFarmDay2Media.full },
     { tag: "Day 1", vlog: bingoFarmVlog, cover: bingoFarmMedia.combo },
@@ -292,6 +309,7 @@ export const prototypeDiary = {
 
 /** Влоги / новости для секции Latest Updates (портал-стиль) */
 export const vlogs: VlogItem[] = [
+  farmingoDay6Vlog,
   farmingoDay3Vlog,
   bingoFarmDay2Vlog,
   bingoFarmVlog,

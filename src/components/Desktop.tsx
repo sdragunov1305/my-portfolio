@@ -518,7 +518,9 @@ export default function Desktop() {
                         decoding="async"
                         className="absolute inset-0 h-full w-full object-cover object-top"
                       />
-                      <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/80 via-transparent to-transparent" />
+                      {entry.vlog.lightCover ? null : (
+                        <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/80 via-transparent to-transparent" />
+                      )}
                       <span className="absolute left-3 top-3 rounded-full bg-amber-300 px-3 py-1 text-xs font-bold text-[#2a1606]">
                         {entry.tag}
                       </span>
@@ -738,7 +740,9 @@ export default function Desktop() {
                       ) : (
                         <div className="absolute inset-0 bg-gradient-to-br from-violet-700/70 via-fuchsia-900/40 to-black" />
                       )}
-                      <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/85 via-black/20 to-transparent" />
+                      {item.lightCover ? null : (
+                        <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/85 via-black/20 to-transparent" />
+                      )}
                       <time
                         className="absolute left-3 top-3 rounded-full border border-white/15 bg-black/45 px-2.5 py-1 text-[11px] font-medium tracking-wide text-white/90 backdrop-blur-md"
                         dateTime={item.date}
@@ -876,7 +880,9 @@ export default function Desktop() {
                 ) : (
                   <div className="absolute inset-0 bg-gradient-to-br from-violet-700/70 via-fuchsia-900/40 to-black" />
                 )}
-                <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[rgba(10,8,22,1)] via-[rgba(10,8,22,0.35)] to-transparent" />
+                {selectedVlog.lightCover ? null : (
+                  <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[rgba(10,8,22,1)] via-[rgba(10,8,22,0.35)] to-transparent" />
+                )}
               </div>
               <div className="px-5 pb-9 pt-1 sm:px-8 sm:pb-11">
                 <time
