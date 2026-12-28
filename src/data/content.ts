@@ -3,6 +3,7 @@ import { batWhiteRetrospectiveBlocks } from "@/data/bat-white-retrospective-bloc
 import { deliverymanPostmortem2Blocks } from "@/data/deliveryman-postmortem-2-blocks";
 import { mediumEducationInnovationBlocks } from "@/data/medium-education-innovation-blocks";
 import { bingoFarmDevlogBlocks, bingoFarmMedia } from "@/data/bingo-farm-devlog-blocks";
+import { farmingoDay7Blocks, farmingoDay7Media } from "@/data/farmingo-day7-blocks";
 import { farmingoDay6Blocks, farmingoDay6Media } from "@/data/farmingo-day6-blocks";
 import { farmingoDay3Blocks, farmingoDay3Media } from "@/data/farmingo-day3-blocks";
 import { bingoFarmDay2Blocks, bingoFarmDay2Media } from "@/data/bingo-farm-day2-blocks";
@@ -275,6 +276,18 @@ export const farmingoDay3Vlog: VlogItem = {
   bodyBlocks: farmingoDay3Blocks,
 };
 
+/** День 7: игра на itch, первый отзыв и обучение за час */
+export const farmingoDay7Vlog: VlogItem = {
+  id: "farmingo-came-to-play-not-to-read",
+  title: "Farmingo, day 7: \"I came to play, not to read\"",
+  date: "2026-12-28",
+  excerpt:
+    "Farmingo goes live on itch, the first reply says nothing makes sense, and an hour later the game starts without a single question.",
+  image: farmingoDay7Media.cover,
+  fullText: "",
+  bodyBlocks: farmingoDay7Blocks,
+};
+
 /** День 6: аренда вместо боёв, ночные прогулки овощей, карандашный рисунок */
 export const farmingoDay6Vlog: VlogItem = {
   id: "farmingo-vegetables-walk-at-night",
@@ -300,6 +313,7 @@ export const prototypeDiary = {
   nextAria: "Next devlog",
   /** Newest first. Each card opens its post; `cover` may be a GIF. */
   entries: [
+    { tag: "Day 7", vlog: farmingoDay7Vlog, cover: farmingoDay7Media.cover },
     { tag: "Day 6", vlog: farmingoDay6Vlog, cover: farmingoDay6Media.cover },
     { tag: "Days 3–5", vlog: farmingoDay3Vlog, cover: farmingoDay3Media.cover },
     { tag: "Day 2", vlog: bingoFarmDay2Vlog, cover: bingoFarmDay2Media.full },
@@ -309,6 +323,7 @@ export const prototypeDiary = {
 
 /** Влоги / новости для секции Latest Updates (портал-стиль) */
 export const vlogs: VlogItem[] = [
+  farmingoDay7Vlog,
   farmingoDay6Vlog,
   farmingoDay3Vlog,
   bingoFarmDay2Vlog,
