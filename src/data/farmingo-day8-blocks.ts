@@ -34,7 +34,7 @@ export const farmingoDay8Blocks: VlogBodyBlock[] = [
   { type: "h2", text: "One farm became four" },
   {
     type: "p",
-    text: "The King owns a home farm, a greenhouse, a forest and a pond. Each one keeps its own vegetables and its own ground, and you choose where to go next. Eleven new residents moved in. These four cause the most trouble:",
+    text: "The King owns a home farm, a greenhouse, a forest and a pond. Each one keeps its own vegetables and its own ground, and the next place opens when the last one is planted. Eleven new residents moved in. These four cause the most trouble:",
   },
   {
     type: "ol",
