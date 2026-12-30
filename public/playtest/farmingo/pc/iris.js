@@ -21,7 +21,8 @@ const iris = (() => {
   const nap = ms => new Promise(r => setTimeout(r, ms));
   const keep = p => [Math.min(.85, Math.max(.15, p[0])), Math.min(.8, Math.max(.2, p[1]))];
   async function close() {
-    if (shut || still.matches || !box().clientWidth) return; const id = ++run, p = keep(at); shut = true;
+    if (shut || still.matches || !box().clientWidth) return; const id = ++run; clearTimeout(late); late = setTimeout(() => { if (shut && id === run) open(); }, 6000);
+    const p = keep(at); shut = true;
     const a = now > .01 && now < full(p) ? now : full(p); if (!await move(a, small(), 380, p, id)) return; await nap(170); if (id !== run) return; await move(small(), 0, 110, p, id);
   }
   async function open() {
@@ -32,7 +33,7 @@ const iris = (() => {
   const group = (cls, html) => cls.startsWith('yard') || /^(book|board)/.test(cls) ? 'yard' : /^(intro|prize)/.test(cls) ? 'card' : cls.startsWith('cut') ? 'cut ' + (html.match(/src="([^"]+)/) || [])[1] : cls.split(' ')[0];
   // Зовётся из show() до смены экрана: старый экран остаётся картинкой поверх нового, пока дырка закрывается
   function leave(cls, html) {
-    const g = group(cls, html), was = scene; scene = g; if (g === was || still.matches) return; wait = g === 'farm'; leave.next = true;
+    const g = group(cls, html), was = scene; scene = g; if (still.matches || g === was && !(shut && !ghost && !wait)) return; wait = g === 'farm'; leave.next = true;
     if (shut || !was) { shut = true; return; }
     ghost?.remove(); ghost = document.createElement('div'); ghost.className = 'ghostly'; for (const e of box().children) if (e !== cv && !e.classList.contains('ghostly')) ghost.append(e.cloneNode(true));
     ghost.querySelectorAll('iframe,.cloth,.burst,.conf,.opn,.cover.off').forEach(e => e.remove()); box().insertBefore(ghost, canvas());

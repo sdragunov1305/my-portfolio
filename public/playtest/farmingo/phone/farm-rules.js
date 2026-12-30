@@ -150,7 +150,7 @@ function count(S, B = S.board, why = true) {
   if (!S.tour || S.day >= PAL_DAY) for (const k in PALS) { const t = TRIPLES.find(t => t.every(i => is(B[i], k)) && t.some(i => B[i].k === k)); if (t) rows[k] = t; }
   const hv = S.bag.length > cap(S) ? home(S, B).map(c => c.k === 'mushroom' ? HOME_MUSHROOM : 0) : [];
   const kindsN = perks.kinds ? new Set(B.filter(c => c && !['crow', 'scarecrow'].includes(c.k)).map(c => c.k)).size : 0, bank = perks.bank ? Math.min(10, Math.floor(S.coins / 10)) : 0, extra = kindsN + bank;
-  return { v, w, hv, eaten, chew, kill, turn, sold, extra, lines, rows, sum: extra + v.reduce((a, b) => a + b, 0) + hv.reduce((a, b) => a + b, 0) + lines.length * S.line };
+  return { v, w, hv, eaten, chew, kill, turn, sold, extra, kindsN, bank, lines, rows, sum: extra + v.reduce((a, b) => a + b, 0) + hv.reduce((a, b) => a + b, 0) + lines.length * S.line };
 }
 // Первый уровень: три аренды по пять дней, как этапы в рогаликах. Что нового утром каждого дня
 const STAGE = 5, STAGES = 3;
@@ -159,8 +159,11 @@ const TOUR = {
   11: { open: 25, pool: 'pumpkin', say: 1 }, 12: { join: 'crow', say: 1 }, 13: { pool: 'rice' }, 15: { say: 1 },
 };
 const LINE_DAY = 7, PAL_DAY = 4; // бинго и звери начинаются, когда про них рассказали
-const early = S => !!S.tour && S.stage < STAGES - 1, need = S => early(S) ? S.goals[S.stage] : RENT[S.rent], payDay = S => S.tour ? STAGE * (S.stage + 1) : DAYS;
-function payMid(S) { S.coins -= need(S); S.tix += RENT_TIX; S.stage++; S.shop = shopItems(S); S.phase = 'pick'; S.offer = null; S.nopick = 1; }
+// Без конца: Король приходит каждые 4 дня, аренда растёт, пока хватает монет
+const ENDS = { home: [75, 145, 225, 350, 500, 680, 800, 870], green: [185, 215, 330, 430, 560, 740, 980, 1150], forest: [85, 200, 310, 440, 610, 830, 1020, 1250], water: [130, 205, 295, 420, 570, 765, 900, 980] }, HARD = [.7, .75, .8, .86, .92, 1, 1.1, 1.2];
+const endRent = (r, k) => Math.round((k < 8 ? ENDS[r][k] * HARD[k] : ENDS[r][7] * 1.2 * 1.3 ** (k - 7)) / 5) * 5;
+const early = S => !!S.end || !!S.tour && S.stage < STAGES - 1, need = S => S.end ? endRent(S.ranch, S.stage) : early(S) ? S.goals[S.stage] : RENT[S.rent], payDay = S => S.end ? DAYS * (S.stage + 1) : S.tour ? STAGE * (S.stage + 1) : DAYS;
+function payMid(S) { S.coins -= need(S); S.tix += RENT_TIX; S.stage++; if (S.end) { S.rent++; if (S.stage % 3 === 2) S.crowDue = 1; } S.shop = shopItems(S); S.phase = 'pick'; S.offer = null; S.nopick = 1; }
 // За раз приходит только один: после лавки и в вечер, когда кто-то приезжает сам, выбора нет
 const noPick = S => !!S.nopick || !!S.crowDue || (!!S.tour && !!TOUR[S.day + 1]?.join && S.told < S.day + 1);
 function skipPick(S) { S.nopick = 0; if (S.crowDue) { S.crowDue = 0; S.bag.push(card('crow')); S.crows++; } S.offer = null; S.day++; }
@@ -258,11 +261,11 @@ function level(S, L, i, first) {
   S.rent = i; S.day = 1; S.twist = L.twist; S.found = false; S.dug = []; S.friend = false; S.guest = L.guest || ''; S.must = !!L.must; S.pool = L.offer; S.fresh = first ? null : L.fresh || null; DAYS = L.days;
   S.lock = OPEN[L.size] ? [...Array(SIZE).keys()].filter(j => !OPEN[L.size].includes(j)) : []; const free = shuffle([...Array(SIZE).keys()].filter(j => j !== 12 && !S.lock.includes(j)));
   S.block = [...S.lock, ...(L.twist === 'build' ? free.slice(0, 5) : [])]; S.hid = L.twist === 'ring' ? free[0] : -1;
-  S.tour = L.long ? 1 : 0; S.told = 0; S.jobs = []; S.stage = 0; S.goals = [...(L.goals || [40, 200])]; S.moved = 0;
+  S.end = L.end ? 1 : 0; S.tour = L.long ? 1 : 0; S.told = 0; S.jobs = []; S.stage = 0; S.goals = [...(L.goals || [40, 200])]; S.moved = 0;
   if (S.tour) { openBeds(S, 9); S.later = S.guest; S.guest = ''; S.pool = S.pool.filter(k => !['mushroom', 'pumpkin', 'clover', 'sunflower', 'rice'].includes(k)); }
   S.land ??= {}; S.perks ??= {}; S.ranch = L.ranch || 'home';
   if (first && RANCH[S.ranch]?.land) { const o = shuffle([...Array(SIZE).keys()].filter(j => j !== 12 && !S.lock.includes(j))); RANCH[S.ranch].land.forEach(k => S.land[o.pop()] = k); }
   L.start.forEach(k => { if (!(L.twist === 'quiet' && k === 'mushroom' && S.bag.some(c => c.k === k))) S.bag.push(card(k)); }); // гриб для задания только если своего нет
   if (!S.bag.some(c => c.k === 'scarecrow')) S.bag.push(card('scarecrow'));
 }
-if (typeof module !== 'undefined') module.exports = { noPick, skipPick, RANCH, payMid, need, early, payDay, STAGE, tour, task, TASKS, roomy, level, met, ASK, near, home, full, swapped, LOCKED, RENT, VEG, PALS, newGame, deal, count, harvest, pick, shopItems, payRent, buy, swap, offer, card, rint, SIZE };
+if (typeof module !== 'undefined') module.exports = { noPick, skipPick, RANCH, payMid, need, early, payDay, STAGE, tour, task, TASKS, roomy, level, met, ASK, near, home, full, swapped, LOCKED, RENT, VEG, PALS, newGame, deal, count, harvest, pick, shopItems, payRent, buy, swap, offer, card, rint, IMG, endRent, SIZE };

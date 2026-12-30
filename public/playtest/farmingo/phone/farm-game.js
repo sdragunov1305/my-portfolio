@@ -31,7 +31,7 @@ $('field').innerHTML = [...Array(SIZE).keys()].map(i => `<button class="bed" dat
 const beds = [...$('field').children];
 // Поле в перспективе: ряды расходятся книзу, но все жители одного размера
 const ROW = [52, 152, 256, 364, 476], P = i => [390 + (i % N - 2) * (120 + (i / N | 0) * 9), ROW[i / N | 0]];
-beds.forEach((b, i) => { b.style.left = P(i)[0] - 59 + 'px'; b.style.top = P(i)[1] - 50 + 'px'; });
+beds.forEach((b, i) => { b.style.left = P(i)[0] - 59 + 'px'; b.style.top = P(i)[1] - 50 + 'px'; b.style.setProperty('--wv', -((i % N) * .42 + (i / N | 0) * .75) + 's'); });
 const mid = i => { const r = beds[i].getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; };
 
 function drawField(B = S.board, hide = new Set(), r = count(S, B)) {
@@ -42,13 +42,30 @@ function drawField(B = S.board, hide = new Set(), r = count(S, B)) {
     const ld = S.land?.[i], tag = !c ? '' : c.k === 'amanita' ? (fuse(c) ? t.inDays(fuse(c)) : t.boom) : c.k === 'cucumber' ? (c.age >= SELL - 1 ? t.boom : t.inDays(SELL - 1 - c.age)) : c.k === 'seed' ? t.inDays(Math.max(1, SPROUT - c.age)) : '';
     b.innerHTML = (ld && !['black', 'shade', 'hill'].includes(ld) ? `<i class="ld" style="background-image:url(img/l_${ld}.svg)"></i>` : '') + (tag ? `<span class="fuse ${tag === t.boom ? 'hot' : ''}">${tag}</span>` : '') + (c ? plain(c.k) + (r.eaten.some(e => e[0] === i) ? '<i class="coin loot"></i>' : c.k === 'mushroom' && !r.v[i] && !eaten.has(i) ? `<span class="loud">${t.noisy}</span>` : '') + (c.k === 'crow' ? '' : `<span class="v ${eaten.has(i) ? 'x' : r.v[i] ? '' : 'z'}">${r.v[i]}</span>`) : S.block?.includes(i) ? '' : S.twist === 'ring' && !S.found && S.dug.includes(i) ? '' : '') + (S.twist === 'ring' && !S.found && !S.dug.includes(i) && !S.block?.includes(i) ? '<span class="seek">?</span>' : '');
   });
-  $('field').classList.toggle('sums', !!drag?.on || sel >= 0);
+  $('field').classList.toggle('sums', !!drag?.on || sel >= 0); perkBar(r);
   if (!drag?.on) drawHouse(r, hide.size > 0);
   const L = (t, col) => { const a = t[0], z = t[t.length - 1]; return `<line x1="${P(a)[0]}" y1="${P(a)[1]}" x2="${P(z)[0]}" y2="${P(z)[1]}" stroke="${col}"/>`; };
   const theft = ([f, t], cls = '') => { const [x, y] = P(f), dx = P(t)[0] - x, dy = P(t)[1] - y, q = Math.hypot(dx, dy), ux = dx / q, uy = dy / q, X = x + dx - ux * 34, Y = y + dy - uy * 34, a = 17;
     return `<path class="theft ${cls}" fill="none" stroke-linecap="round" stroke-linejoin="round" d="M${x + ux * 38} ${y + uy * 38}L${X} ${Y}M${X - ux * a - uy * a} ${Y - uy * a + ux * a}L${X} ${Y}L${X - ux * a + uy * a} ${Y - uy * a - ux * a}"/>`; };
   $('lines').innerHTML = hide.size ? '' : r.eaten.map(e => theft(e)).join('') + [...r.chew, ...r.kill].map(e => theft(e, 'chew')).join('') + r.turn.map(e => theft(e, 'turn')).join('') + r.lines.map(l => L(l, '#ffe27a')).join('') + Object.entries(r.rows).filter(([k]) => (S.pals[k] || 0) < 3).map(([, t]) => L(t, '#ff7f6b')).join('');
   return r;
+}
+// Купленные перки: значки над полем. Цифра показывает, что перк даёт; нажал или навёл, и видно описание
+const owned = r => { const p = S.perks || {}, it = t.item, o = [];
+  if (S.swaps > 1) o.push(['swap', IMG.swap, '×' + S.swaps, t.own.swap(S.swaps)]); if (S.line > 6) o.push(['line', IMG.line, '+' + S.line, t.own.line(S.line)]);
+  for (const [k, n] of [['kinds', r?.kindsN], ['bank', r?.bank], ['edge', 1], ['crowd', 2]]) if (p[k]) o.push([k, IMG[k], '+' + (n || 0), it[k]()]);
+  for (const [k, n] of Object.entries(S.up || {})) if (n) o.push(['feed-' + k, k, '+' + n, t.own.feed(name(k), n)]); return o; };
+let perkHtml = '', perkWas = null;
+function perkBar(r) {
+  const o = owned(r), h = o.map(([id, img, n, x]) => `<button class="pk ${id.startsWith('feed') ? 'fd' : ''}" data-p="${id}" aria-label="${x[0]}">${pic(img)}<b ${n === '+0' ? 'class="zz"' : ''}>${n}</b></button>`).join(''); if (h !== perkHtml) { perkHtml = h; $('perks').innerHTML = h; perkTip(); }
+  if ($('ov').classList.contains('on')) return; const now = Object.fromEntries(o.map(x => [x[0], /^(swap|line|feed)/.test(x[0]) ? x[2] : 1]));
+  if (perkWas) o.forEach(([id]) => { if (now[id] !== perkWas[id]) perkHop(id, 'new1', 1500); }); perkWas = now;
+}
+const perkEl = id => document.querySelector(`.pk[data-p="${id}"]`);
+function perkHop(id, cls = 'hit', ms = 450) { const e = perkEl(id); if (!e) return; e.classList.remove(cls); void e.offsetWidth; e.classList.add(cls); setTimeout(() => e.classList.remove(cls), ms); }
+function perkTip(id) {
+  let e = $('ptip'); if (!e) { e = document.createElement('div'); e.id = 'ptip'; e.className = 'box'; document.body.append(e); } const b = id && perkEl(id), x = b && owned(count(S)).find(q => q[0] === id); e.hidden = !x; e.dataset.p = x ? id : ''; if (!x) return;
+  e.innerHTML = `<b>${x[3][0]}</b>${fx(x[3][1])}`; const r = b.getBoundingClientRect(), c = r.left + r.width / 2, L = Math.max(8, Math.min(innerWidth - e.offsetWidth - 8, c - e.offsetWidth / 2)); e.style.left = L + 'px'; e.style.top = r.bottom + 26 + 'px'; e.style.setProperty('--a', c - L + 'px');
 }
 // Дом виден, только когда овощей больше, чем грядок
 function drawHouse(r, night) {
@@ -65,8 +82,8 @@ function quest() {
 }
 function hud(sum) {
   quest();
-  const nd = need(S) ?? 0, d = payDay(S) - Math.max(1, S.day) + 1, from = S.tour ? payDay(S) - STAGE : 0;
-  $('rtext').innerHTML = LV.daily ? `${t.daily.name}<br><b>${t.daily.left(d)}</b>` : `${S.tour ? t.tour.name(S.stage + 1, STAGES) : t.tour.level(LJ + 1, LK, LR)}<br><b>${nd}${C} ${t.due(d)}</b>`;
+  const nd = need(S) ?? 0, d = payDay(S) - Math.max(1, S.day) + 1, from = S.tour ? payDay(S) - STAGE : S.end ? payDay(S) - LV.days : 0;
+  $('rtext').innerHTML = LV.daily ? `${t.daily.name}<br><b>${t.daily.left(d)}</b>` : `${S.end ? t.endless(S.stage + 1) : S.tour ? t.tour.name(S.stage + 1, STAGES) : t.tour.level(LJ + 1, LK, LR)}<br><b>${nd}${C} ${t.due(d)}</b>`;
   $('have').innerHTML = S.coins + C; $('money').classList.toggle('sm', S.coins > 999); $('tix').innerHTML = S.tix + T; $('bar').firstElementChild.style.width = Math.min(100, 100 * S.coins / (nd || LV.goal || 1)) + '%';
   $('days').innerHTML = [...Array(payDay(S) - from)].map((_, i) => `<b class="${i + from < S.day ? 'on' : ''}"></b>`).join('');
   $('go').innerHTML = sum === undefined ? t.wait : fx(t.go(sum));
@@ -124,8 +141,8 @@ async function newDay() {
   // Не скользят, а прыгают: присел, подскочил дугой, шлёпнулся, снова. Двигаются только в воздухе
   // Кто ниже на поле, тот ближе: проходит перед Пугалом, кто выше, тот за ним
   const deep = y => 1 + Math.max(0, Math.round(y - F.top + 200));
-  const run = (e, to, ms) => {
-    const from = e.at, d = Math.hypot(to[0] - from[0], to[1] - from[1]), n = Math.max(1, Math.min(5, Math.round(d / 120))), H = ms, up = 46 + Math.random() * 26, k = []; e.at = to;
+  const run = (e, to, ms, one) => {
+    const from = e.at, d = Math.hypot(to[0] - from[0], to[1] - from[1]), n = one ? 1 : Math.max(1, Math.min(5, Math.round(d / 120))), H = ms, up = one ? 34 + d * .3 : 46 + Math.random() * 26, k = []; e.at = to;
     if (Math.abs(to[0] - from[0]) > 6) e.el.classList.toggle('left', to[0] < from[0]);
     const at = q => `translate(${from[0] + (to[0] - from[0]) * q}px,${from[1] + (to[1] - from[1]) * q}px)`;
     const z = q => deep(from[1] + (to[1] - from[1]) * q);
@@ -141,11 +158,23 @@ async function newDay() {
   const door = () => { const r = $('house').getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; };
   const hp = x => `<span class="hp">${x}</span>`;
   $('walk')?.remove(); const walk = document.createElement('div'); walk.id = 'walk'; document.body.append(walk);
+  // Пруд: овощи прыгают только с плота на плот, плот проседает под весом и пружинит вслед прыжку
+  const pond = S.ranch === 'water', fr = $('field').getBoundingClientRect(), still = i => [fr.left + P(i)[0], fr.top + P(i)[1]], occ = Array(SIZE).fill(0), SINK = 8;
+  const px = y => ({ translate: `0 ${y}px` }), add = { fill: 'forwards', composite: 'add' };
+  const land = (e, ms) => { const j = e.on, k = [px(0), { ...px(17), offset: .28 }, { ...px(3), offset: .62 }, px(SINK)]; e.wt = [beds[j], e.el].map(x => x.animate(k, { duration: ms, easing: 'ease-out', ...add }));
+    const [x, y] = still(j), w = document.createElement('i'); w.className = 'rip'; w.style.left = x + 'px'; w.style.top = y + 26 + 'px'; walk.prepend(w); w.animate([{ transform: 'translate(-50%,-50%) scale(.75)', opacity: .9 }, { transform: 'translate(-50%,-50%) scale(1.5)', opacity: 0 }], { duration: ms * 1.5, easing: 'ease-out' }).onfinish = () => w.remove(); };
+  const lift = (e, ms, calm) => { if (!e.wt) return; e.wt.forEach(a => a.cancel()); e.wt = null; beds[e.on].animate(calm ? [px(SINK), px(0)] : [px(SINK), { ...px(-6), offset: .4 }, { ...px(3), offset: .72 }, px(0)], { duration: ms, easing: 'ease-out', composite: 'add' }); e.el.animate([px(SINK), px(0)], { duration: calm ? ms : ms * .5, easing: 'ease-out', composite: 'add' }); };
+  const leap = async (e, j, ms) => { const to = still(j), d = Math.hypot(to[0] - e.at[0], to[1] - e.at[1]), H = ms * (1 + Math.min(.8, Math.max(0, d - 140) / 300)); lift(e, dur(620)); if (e.on >= 0) occ[e.on]--; e.on = j; occ[j]++; setTimeout(() => land(e, dur(520)), H * .8); await run(e, to, H, true); };
+  const dry = j => !S.block?.includes(j) && !(guard && guard.i === j), beside = e => { const a = near[e.on].filter(dry), q = a.filter(j => !occ[j]); return q.length ? q : a; };
+  // Кратчайшая дорога по плотам; если помосты перегородили путь, один прыжок подальше
+  const road = (a, z) => { const from = { [a]: -1 }, q = [a]; while (q.length) { const c = q.shift(); if (c === z) { const o = []; for (let k = z; k !== a; k = from[k]) o.unshift(k); return o; } for (const j of near[c]) if (from[j] === undefined && (dry(j) || j === z)) { from[j] = c; q.push(j); } } return a === z ? [] : [z]; };
   const men = [...order, ...home(S).map(c => c)].map(i => {
     const c = typeof i === 'number' ? S.board[i] : i, el = document.createElement('div'); el.className = 'runner'; el.innerHTML = hp(plain(c.k));
     const o = old.get(c), at = o !== undefined ? mid(o) : typeof i !== 'number' ? door() : [F.left + F.width * Math.random(), F.bottom + W]; el.style.transform = `translate(${at[0]}px,${at[1]}px)`; el.style.zIndex = deep(at[1] - (c.k === 'scarecrow' ? F.height * .03 : 0)); walk.append(el); return { el, at, i, k: c.k, o };
   });
   const guard = men.find(e => e.k === 'scarecrow' && e.i === e.o);
+  const first = e => [...Array(SIZE).keys()].filter(dry).sort((a, b) => Math.hypot(still(a)[0] - e.at[0], still(a)[1] - e.at[1]) + occ[a] * 90 - Math.hypot(still(b)[0] - e.at[0], still(b)[1] - e.at[1]) - occ[b] * 90)[0];
+  if (pond) men.forEach(e => { e.on = e.o !== undefined ? e.o : -1; if (e.on >= 0) { e.at = still(e.on); occ[e.on]++; } });
   // Просыпаются вразнобой. Первую ночь показываем медленно, дальше чуть больше секунды
   const slow = S.rent === 0 && S.day === 2, len = slow ? 2100 : 950, body = (e, cls) => e.el.innerHTML = hp(WALK.has(e.k) || NEW.has(e.k) ? veg(e.k, cls) : plain(e.k, 'solo'));
   const dig = async (e, back) => {
@@ -155,11 +184,11 @@ async function newDay() {
   };
   await wait(dur(420));
   // Пугало ночью стоит на своём месте и сторожит
-  await Promise.all(men.map(async e => { if (e.k === 'scarecrow') return; if (e.o !== undefined) { await wait(dur(Math.random() * (slow ? 500 : 420))); await dig(e); beep(260 + Math.random() * 120, .07); } body(e, 'run'); for (let q = 0; q < 2; q++) await run(e, spot(e), dur((slow ? 440 : 360) + Math.random() * 90)); }));
+  await Promise.all(men.map(async e => { if (e.k === 'scarecrow') return; if (e.o !== undefined) { await wait(dur(Math.random() * (slow ? 500 : 420))); await dig(e); beep(260 + Math.random() * 120, .07); } body(e, 'run'); if (pond) { for (let q = 0; q < 3; q++) { const a = e.on < 0 ? [first(e)] : beside(e); if (a.length) await leap(e, a[rint(a.length)], dur((slow ? 480 : 400) + Math.random() * 90)); await wait(dur(60 + Math.random() * 120)); } return; } for (let q = 0; q < 2; q++) await run(e, spot(e), dur((slow ? 440 : 360) + Math.random() * 90)); }));
   // Ещё в темноте рассаживаются, с рассветом замирают и притворяются обычными
-  await Promise.all(men.map(async (e, n) => { if (e.k === 'scarecrow' && e.i === e.o) return; await wait(dur(n * Math.min(70, 700 / men.length))); await run(e, typeof e.i === 'number' ? mid(e.i) : door(), dur(slow ? 400 : 330)); beep(300 + n * 18, .06); if (typeof e.i === 'number') { await dig(e, true); } e.el.innerHTML = hp(plain(e.k)); }));
+  await Promise.all(men.map(async (e, n) => { if (e.k === 'scarecrow' && e.i === e.o) return; await wait(dur(n * Math.min(70, 700 / men.length))); if (pond && typeof e.i === 'number') { for (const j of e.on < 0 ? [e.i] : road(e.on, e.i)) await leap(e, j, dur(slow ? 430 : 360)); } else { if (pond) lift(e, dur(620)); await run(e, typeof e.i === 'number' ? mid(e.i) : door(), dur(slow ? 400 : 330)); } beep(300 + n * 18, .06); if (typeof e.i === 'number') { await dig(e, true); } e.el.innerHTML = hp(plain(e.k)); }));
   beds.forEach(b => b.classList.remove('hole'));
-  await wait(dur(350)); $('night').classList.remove('on'); post('night', { v: 0 }); hint(); $('info').innerHTML = `<p>${t.dawn}</p>`; await wait(dur(380));
+  if (pond) men.forEach(e => lift(e, dur(700), true)); await wait(dur(350)); $('night').classList.remove('on'); post('night', { v: 0 }); hint(); $('info').innerHTML = `<p>${t.dawn}</p>`; await wait(dur(380));
   walk.remove(); men.forEach(e => { if (typeof e.i === 'number') beds[e.i].innerHTML = plain(S.board[e.i].k); });
   beep(660, .15); await wait(dur(300));
   if (META.tut === 1 && S.day > 2) { META.tut = 2; keep(); }
@@ -168,7 +197,7 @@ async function newDay() {
 // Задание показываем в начале уровня: что найти или сделать и до какого дня
 function questCard() {
   const tw = t.quest[S.twist], g = S.guest && !S.friend && t.asks[S.guest]; if (!tw && !g) return;
-  const img = { ring: 'img/ring.webp', quiet: 'img/d_mushroom.webp', build: 'img/build.svg', nocar: 'img/d_carrot.webp' }[S.twist];
+  const img = { ring: 'img/ring.webp', quiet: 'img/d_mushroom.webp', build: LV.ranch === 'water' ? 'img/build_water.svg' : 'img/build.svg', nocar: 'img/d_carrot.webp' }[S.twist];
   return new Promise(ok => { openOv(`<div class="qcard">${tw ? `<img src="${img}" alt=""><h2>${tw[0]}</h2><ol>${tw[1].map(x => `<li>${fx(x)}</li>`).join('')}</ol>` : ''}${g ? `<div class="qg">${pic(S.guest)}<p><b>${(WED ? t.wants : t.wants0)(name(S.guest))}</b><br>${g}.${S.must ? t.must : ''}</p></div>` : ''}<button class="go" id="ok">${t.quest.ok}</button></div>`); on('ok', () => { closeOv(); ok(); }); });
 }
 let TOSHOP = null;
@@ -191,12 +220,12 @@ async function collect() {
   hint(); reseed(S.day * 2 + 1); const before = S.coins, r = harvest(S); save(); r.pals.forEach(k => S.pals[k]--); hud0(before, r.sum); r.pals.forEach(k => S.pals[k]++); $('tix').innerHTML = S.tix - r.tix + T;
   drawField(S.board, undefined, r); const got = r.v.map((v, i) => [v, i]).filter(a => a[0] > 0); let sum = before;
   const step = Math.min(120, 1300 / Math.max(1, got.length));
-  for (const [n, [v, i]] of got.entries()) { const [x, y] = mid(i); beds[i].querySelector('.veg')?.classList.add('hop'); flyText(x, y, '+' + v); sum += v; $('have').innerHTML = sum + C; beep(420 + n * 25, .1); await wait(step); }
+  for (const [n, [v, i]] of got.entries()) { const [x, y] = mid(i); beds[i].querySelector('.veg')?.classList.add('hop'); flyText(x, y, '+' + v); sum += v; r.w[i].forEach(q => ({ edge: 1, crowd2: 1, feed: 1 })[q[1]] && perkHop({ edge: 'edge', crowd2: 'crowd' }[q[1]] || 'feed-' + S.board[i]?.k)); $('have').innerHTML = sum + C; beep(420 + n * 25, .1); await wait(step); }
   for (const [h, v] of r.hv.entries()) if (v) { const b = document.querySelector(`.hm[data-i="${SIZE + h}"]`)?.getBoundingClientRect(); if (b) flyText(b.left + b.width / 2, b.top, '+' + v); sum += v; $('have').innerHTML = sum + C; beep(620, .1); await wait(step); }
   // Кто не дал ничего, говорит почему
   r.v.forEach((v, i) => { const z = !v && S.board[i] && r.w[i].map(q => t.zero[q[1]]).find(Boolean); if (z) flyText(...mid(i), `<small class="zero">${z}</small>`); });
-  if (r.extra) { const b = $('have').getBoundingClientRect(); flyText(b.left + 60, b.bottom + 40, `+${r.extra} ${t.perks}`); sum += r.extra; $('have').innerHTML = sum + C; beep(700, .12); await wait(fast ? 60 : 300); }
-  for (const [n, l] of r.lines.entries()) { const [x, y] = mid(l[2]); await cheer(l, l.length < 5 ? t.bingo3 : t.bingoWord, n > 0); flyText(x, y, '+' + S.line + C, true); sum += S.line; $('have').innerHTML = sum + C; beep(880, .2); await wait(fast ? 60 : n ? 120 : 420); }
+  for (const [k, n] of [['kinds', r.kindsN], ['bank', r.bank]]) if (n) { const b = perkEl(k)?.getBoundingClientRect(); perkHop(k); if (b) flyText(b.left + b.width / 2, b.bottom + 22, '+' + n + C); sum += n; $('have').innerHTML = sum + C; beep(700, .12); await wait(fast ? 80 : 420); }
+  for (const [n, l] of r.lines.entries()) { const [x, y] = mid(l[2]); await cheer(l, l.length < 5 ? t.bingo3 : t.bingoWord, n > 0); perkHop('line'); flyText(x, y, '+' + S.line + C, true); sum += S.line; $('have').innerHTML = sum + C; beep(880, .2); await wait(fast ? 60 : n ? 120 : 420); }
   if (r.tix) { const b = $('rent').getBoundingClientRect(), q = $('tix').getBoundingClientRect(); flyTicket(b.right + 105, q.top + q.height / 2); beep(980, .25); }
   if (r.task) { const b = $('quest').getBoundingClientRect(); flyTicket(b.left - 95, b.top + b.height / 2); beep(980, .3); $('quest').classList.add('yay'); setTimeout(() => $('quest').classList.remove('yay'), 900); await wait(fast ? 200 : 800); quest(); }
   if (r.ring) { flyText(...mid(S.hid), t.ringFound, true); beep(980, .4); await wait(900); }
@@ -247,7 +276,7 @@ function showRoom(k) {
   document.querySelectorAll('.mini button').forEach(b => b.onclick = () => { track('replace'); pick(S, k, b.dataset.k); newDay(); });
 }
 // Экран оплаты рисует внешняя игра: большой Король поверх поля
-function showRent() { if (LV.daily) return post('score', { v: S.total, best: S.best, bag: [...new Set(S.bag.map(c => c.k))] }); post('rent', { have: S.coins, need: need(S), stage: S.tour ? S.stage + 1 : 0, early: early(S), zoo: Object.values(S.pals).filter(Boolean).length, crow: !S.tour && crowAt(S.rent + 1), pals: Object.entries(S.pals).filter(p => p[1]).map(p => t.pals[PALS[p[0]]][0]) }); }
+function showRent() { if (LV.daily) return post('score', { v: S.total, best: S.best, bag: [...new Set(S.bag.map(c => c.k))] }); post('rent', { have: S.coins, need: need(S), stage: S.tour || S.end ? S.stage + 1 : 0, early: early(S), zoo: Object.values(S.pals).filter(Boolean).length, crow: !S.tour && crowAt(S.rent + 1), pals: Object.entries(S.pals).filter(p => p[1]).map(p => t.pals[PALS[p[0]]][0]) }); }
 function showShop() {
   hud(0);
   openOv(`<img class="bdg" src="img/badger.webp" alt=""><h2>${t.shop}</h2><p>${fx(TOSHOP && S.tour && S.stage < 2 ? t.tour.shop(S.tix) : t.shopP(S.tix))}</p><div class="cards">${S.shop.map((it, i) => { const [n, d] = it.g === 'land' && it.id !== 'gold' ? [t.land[it.id === 'pond' ? 'water' : it.id][0], t.land[it.id === 'pond' ? 'water' : it.id][1]] : t.item[it.id]({ feed: name(it.k || 'carrot'), line: S.line, swap: S.swaps }[it.id]), low = !S.taken && !it.sold && it.cost > S.tix; return `<button class="card fr fperk${it.cost < 4 ? 1 : it.cost < 5 ? 2 : 3} gr-${it.g} ${it.sold ? 'got' : ''}" data-i="${i}" ${it.sold || low || S.taken ? 'disabled' : ''}><em>${t.groups[it.g]}</em><span class="pc ${it.g === 'land' ? 'two' : ''}">${pic(it.img)}${it.g === 'land' ? plan(it.n) : ''}</span><b ${n.length > 19 ? 'class="lg"' : ''}>${n}</b><div class="tx"><span>${fx(d)}</span></div><span class="c ${low ? 'no' : it.sold ? 'ok1' : ''}">${it.sold ? t.sold : fx(t.price(it.cost))}${low ? `<small>${fx(t.lack(it.cost - S.tix))}</small>` : ''}</span></button>`; }).join('')}</div><div class="row" ${S.taken ? 'style="visibility:hidden"' : ''}><button id="rr" ${S.tix < 1 || S.taken ? 'disabled' : ''}>${fx(t.restock)}</button><button class="go" id="ok" ${S.taken ? 'disabled' : ''}>${t.farm}</button></div>`); if (MODE === 'shop') $('ok').textContent = t.yard;
@@ -262,7 +291,7 @@ function showShop() {
 // Не хватило: репетиция, уровень начнётся заново
 function showEnd() {
   const miss = need(S) - S.coins, why = miss > 0 ? fx(t.lack2(miss)) : S.must && S.guest && !S.friend ? t.lackGuest(name(S.guest)) : t.lackTw[S.twist] || '';
-  post('late', { h: t.reh, why, v: [...new Set(S.bag.map(c => c.k))].filter(k => WALK.has(k) || NEW.has(k)).slice(0, 3) });
+  post('late', { n: S.stage, days: S.day, h: t.reh, why, v: [...new Set(S.bag.map(c => c.k))].filter(k => WALK.has(k) || NEW.has(k)).slice(0, 3) });
 }
 
 addEventListener('pointerdown', () => fast = true); addEventListener('pointerup', () => post('tap'));
@@ -288,12 +317,14 @@ function drop(e) {
 }
 addEventListener('pointerup', drop); addEventListener('pointercancel', drop);
 for (const box of ['field', 'house']) $(box).addEventListener('click', e => { if (e.detail === 0 && !busy) { const b = e.target.closest('.bed,.hm'); if (b) { sel = +b.dataset.i; render(); } } });
+$('perks').addEventListener('pointerover', e => { const b = e.target.closest('.pk'); if (b && e.pointerType === 'mouse') perkTip(b.dataset.p); }); $('perks').addEventListener('pointerleave', e => { if (e.pointerType === 'mouse') perkTip(); });
+addEventListener('click', e => { const b = e.target.closest('.pk'); if (b) perkTip(e.pointerType !== 'mouse' && $('ptip')?.dataset.p === b.dataset.p ? '' : b.dataset.p); else if ($('ptip')?.dataset.p) perkTip(); });
 addEventListener('click', e => { if (sel >= 0 && !busy && !e.target.closest('#fieldbox,#house,#act,#ov')) { sel = -1; render(); } });
 on('undo', () => { if (!undo || busy) return; S.board = undo; S.bag.forEach(c => c.home = !S.board.includes(c)); S.left++; undo = null; save(); render(); });
 on('go', collect); on('bag', () => { if (!busy) showBag(closeOv); });
 on('rule', showRules);
 function showRules() { if (busy) return; const list = Object.keys(VEG).filter(k => S.pool?.includes(k) || S.bag.some(c => c.k === k));
-  openOv(`<h2>${t.rules}</h2>${HELP()}<div class="mini">${list.map(k => `<div class="box">${veg(k)}<span><b>${name(k)}</b><br>${fx(text(k))}</span></div>`).join('')}</div><div class="row"><button class="go" id="ok">${t.back}</button></div>`);
+  const own = owned(count(S)); openOv(`<h2>${t.rules}</h2>${HELP()}<div class="mini">${own.length ? `<h3>${t.own.h}</h3>${own.map(([id, img, n, x]) => `<div class="box pkb">${pic(img)}<span><b>${x[0]}</b><br>${fx(x[1])}</span></div>`).join('')}<h3>${t.own.veg}</h3>` : ''}${list.map(k => `<div class="box">${veg(k)}<span><b>${name(k)}</b><br>${fx(text(k))}</span></div>`).join('')}</div><div class="row"><button class="go" id="ok">${t.back}</button></div>`);
   on('ok', closeOv); }
 on('snd', () => { sound = !sound; META.sound = sound; keep(); post('sound', { v: sound }); $('snd').textContent = t.snd(sound); });
 function flip() { META.lang = META.lang === 'en' ? 'ru' : 'en'; t = TXT[META.lang]; document.documentElement.lang = META.lang; keep(); }
@@ -343,7 +374,7 @@ addEventListener('message', e => {
   const m = e.data; if (e.source !== parent || !m) return;
   if (m.farm === 'start') {
     if (m.lang && m.lang !== META.lang) flip(); if (m.sound !== undefined) { sound = META.sound = m.sound; $('snd').textContent = t.snd(sound); }
-    LV = m.L; LI = m.i; LN = m.total; LJ = m.j; LK = m.k; LR = m.rn; NEWR = m.first; WED = m.wed !== false; document.body.dataset.r = LV.ranch || 'home'; LOOK = m.look; CLARA = m.clara || ''; MODE = m.mode || ''; closeOv(); sel = -1; undo = null; busy = false;
+    LV = m.L; LI = m.i; LN = m.total; LJ = m.j; LK = m.k; LR = m.rn; NEWR = m.first; WED = m.wed !== false; document.body.dataset.r = LV.ranch || 'home'; LOOK = m.look; CLARA = m.clara || ''; MODE = m.mode || ''; closeOv(); sel = -1; undo = null; busy = false; perkWas = null;
     if (m.s) { S = m.s.S; S.board = m.s.at.map(i => i < 0 ? null : S.bag[i]); } else S = newGame(), S.bag = [];
     S.known = m.known || S.known || []; reseed(0); if (m.tix !== undefined) S.tix = m.tix; if (m.share) { S.swaps = Math.max(S.swaps, m.share.swaps); S.line = Math.max(S.line, m.share.line); S.perks = { ...m.share.perks, ...S.perks }; } RENT.length = 0; for (let q = 0; q <= m.total; q++) RENT.push(LV.rent);
     const first = !m.s; snap();

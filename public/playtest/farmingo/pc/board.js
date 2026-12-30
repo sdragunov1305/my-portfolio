@@ -65,6 +65,26 @@ function board(last) {
     redraw = draw; draw(); stage.addEventListener('click', h);
   });
 }
+// Пройденный уровень без конца: новая ферма, аренда каждые 4 дня всё выше. Считается, сколько аренд заплачено
+const canEnd = () => !window.NOEND;
+function endLevel(i) { const L = LV()[i]; return { end: 1, days: 4, rent: 0, name: L.name, ranch: L.ranch, twist: 'none', size: 25, start: [...new Set([...RANCH[L.ranch].first, ...L.start, L.fresh].filter(k => VEG[k]))].slice(0, 6), offer: L.offer, fresh: '', guest: '', must: false }; }
+function endless(i) {
+  return new Promise(ok => {
+    const t = token, L = endLevel(i), was = G.ends?.[i] || 0; let paid = 0; show('farm', '<iframe title="Без конца"></iframe>'); const f = $('iframe'), look = scareLayers(G.wear), post = m => f.contentWindow?.postMessage(m, '*');
+    $('#dev').insertAdjacentHTML('afterbegin', T('<button class="quit">Закончить</button>')); const leave = () => { removeEventListener('message', on); music.fade(); iris.close().then(ok); };
+    const over = async m => { if ($('.over.rent')) return; const rec = paid > was;
+      stage.insertAdjacentHTML('beforeend', `<div class="over rent"><img src="img/king1.webp" alt="Король Ворон"><div class="paper"><h2>Заплачено аренд: ${paid}</h2><p>${m ? m.why.replace(/<i class="coin"><\/i>/g, coinI) + '<br>' : ''}${rec ? '<b>Новый рекорд!</b>' : was ? `Твой рекорд: ${was}` : 'Попробуй ещё раз.'}</p><div class="row"><button class="bk">В деревню</button><button class="big next">Ещё раз</button></div></div></div>`); if (rec) confetti();
+      const b = await click('.over .bk,.over .next'), again = b.matches('.next'); if (t !== token) return; removeEventListener('message', on); music.fade(); await iris.close(); if (t !== token) return; if (again) await endless(i); ok(); };
+    const on = async e => { if (t !== token) return removeEventListener('message', on); const m = e.data; if (e.source !== f.contentWindow || !m) return;
+      if (m.farm === 'ready') { iris.ready(); post({ farm: 'start', lang: LANG, s: null, tix: 4, share: perksAll(), L: { ...L, name: T(L.name) }, i: 1, j: 0, k: 1, rn: T(RANCH[L.ranch].n), wed: isWed(), known: [...seenAll()], first: true, sound: music.on, total: 1, look, clara: clara(170), mode: '' }); }
+      if (m.farm === 'seen') meet(m.v);
+      if (m.farm === 'rent') { paid = m.stage; if (paid > (G.ends?.[i] || 0)) { (G.ends ||= {})[i] = paid; saveRun(); }
+        stage.insertAdjacentHTML('beforeend', `<div class="over rent"><img src="img/king2.webp" alt="Король Ворон"><div class="paper"><h2>Аренда ${paid}: ${m.need}${coinI}</h2><p>У тебя ${m.have}${coinI}. ${m.have > m.need ? `Останется ${m.have - m.need}${coinI}.` : 'Ровно хватает.'}</p><ul><li>Следующая аренда <b>${FARM.endRent(L.ranch, paid)}${coinI}</b></li><li>Билеты для барсука <b>+3${tixI}</b></li><li>Рекорд <b>${G.ends[i]}</b></li></ul><button class="big next">Заплатить</button></div></div>`);
+        await click('.over .next'); if (t !== token) return; $('.over.rent')?.remove(); post({ farm: 'pay' }); }
+      if (m.farm === 'late') over(m); };
+    $('.quit').onclick = () => paid ? over() : leave(); addEventListener('message', on); f.srcdoc = FARM_HTML;
+  });
+}
 function dailyRun(k) {
   return new Promise(ok => {
     const t = token, L = dayLevel(k); show('farm', '<iframe title="Забег дня"></iframe>'); const f = $('iframe'), look = scareLayers(G.wear);

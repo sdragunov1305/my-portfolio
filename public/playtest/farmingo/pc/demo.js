@@ -1,3 +1,4 @@
+window.NOEND = 1; // бесконечный режим только в полной игре
 // Демо: пять уровней до предложения, потом благодарность
 { const last = () => LV().findIndex(l => l.cutOut === 'proposal'), over = () => isDone(last());
   const thanks = async () => {
