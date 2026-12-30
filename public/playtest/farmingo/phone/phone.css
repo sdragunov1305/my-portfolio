@@ -1,0 +1,22 @@
+/* Телефон: контур фигур толще, экран фермы на всю ширину, буквы крупнее */
+.fig.scare,.fig.clara,.look{filter:drop-shadow(1px 0 #2a1610) drop-shadow(-1px 0 #2a1610) drop-shadow(0 1px #2a1610) drop-shadow(0 -1px #2a1610)}
+.ghost>.fig:first-child{filter:grayscale(1)}
+#fill{position:absolute;inset:-40px;background:#2e1710 50%/cover no-repeat;filter:blur(14px) brightness(.82) saturate(.95)}
+#stage.farm{width:var(--w,1280px)}
+#stage.farm>iframe{width:100%}
+#dev{right:14px;bottom:12px}#dev button{min-height:54px;padding:4px 20px;font-size:21px;border-width:3px;background:#fff3d6}
+.yard .tag,.yard .spot,.yard .top button{font-size:21px!important}
+.vpop h3{font-size:26px}.vpop p{font-size:21px}.vpop small{font-size:19px}
+.paper p,.rent ul{font-size:24px}.paper small{font-size:21px}.congr ul{font-size:23px}.faces i{font-size:18px;width:104px}.rent .paper{width:620px}
+.inhome .good{font-size:16.5px!important;line-height:1.08!important}
+#stage:not(.farm) #dev{top:12px;bottom:auto;left:14px;right:auto}#stage:not(.farm) #dev button{min-height:46px;font-size:19px}
+.pg h3{font-size:31px;margin:4px 0}.pg .say1{font-size:21.5px;margin:0 0 6px}.pg .give1{font-size:22.5px;line-height:1.2;padding:7px 14px}.rel{font-size:21px}.rel b{min-width:160px}.pg .at1{font-size:21px}.vone{height:158px}.vone .veg{width:176px;height:176px}nav button{font-size:20px}
+.met{font-size:25px}
+#stage.book #dev,#stage.inhome #dev{display:none!important}
+
+#wide{position:absolute;left:50%;top:50%;width:1623.5px;height:720px;background:#fff 50%/100% 100% no-repeat;background-blend-mode:multiply;transform:var(--fit) var(--in,scale(1))}
+.cut>img{animation:none!important}
+.lng i{padding:12px 15px!important;font-size:21px}
+.yard .tag{white-space:nowrap}.yard .tag.full{font-size:18px!important}
+#stage.title{background-size:0 0!important;background-repeat:no-repeat!important;background-color:transparent!important}
+#wide .sd{position:absolute;top:0;height:720px;width:174.8px}#wide .sd.l{left:0}#wide .sd.r{right:0}#wide .sd.rev{animation:sdin 1s 1s both}@keyframes sdin{from{opacity:0}}

@@ -7,13 +7,13 @@ const TALLY_FORM_ID = "LD0aNG";
 export const metadata: Metadata = {
   title: "Farmingo — Playtest",
   description:
-    "Play the Farmingo prototype in your browser and tell us what you think: a cozy roguelite where a bingo drum runs your farm and ripe crops turn into critters that fight crows.",
+    "Play Farmingo in your browser and tell us what you think: a cozy farm game where vegetables sit in their beds by day and wander off at night.",
 };
 
 const steps = [
-  "By day, buy seeds, plant and water your 5×5 field. Every crop pays a coin each morning.",
-  "Three alike side by side (a line or a corner) turn into a critter fighter on their own.",
-  "At night the bingo drum drops weather balls and crows land. Survive the Crow King at the end of each season.",
+  "By day, move the vegetables around: each one pays coins in its own way. Carrots like carrots nearby, mushrooms like quiet.",
+  "At night they go for a walk and wake up in the wrong beds. Every evening someone new asks to move in.",
+  "Save coins to pay rent to the Crow King. Level by level, the village wakes up.",
 ];
 
 export default function PlaytestPage() {
@@ -34,7 +34,7 @@ export default function PlaytestPage() {
         <header className="flex flex-col gap-6">
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img
-            src={withBasePath("/playtest/farmingo-capsule.png")}
+            src={withBasePath("/playtest/farmingo-title.jpg")}
             alt="Farmingo"
             width={920}
             height={430}
@@ -42,13 +42,12 @@ export default function PlaytestPage() {
           />
           <div className="flex flex-col gap-3">
             <p className="text-sm font-semibold uppercase tracking-[0.2em] text-[#ffb35c]">
-              Open playtest · early prototype
+              Playtest · free demo
             </p>
             <h1 className="text-3xl font-bold sm:text-5xl">Help me test Farmingo</h1>
             <p className="max-w-3xl text-lg text-white/80">
-              A cozy roguelite where a bingo drum runs your farm. Ripe crops turn into critters
-              that defend your beds from crows at night. The art is placeholder — I want to know
-              if the game itself is fun. One run takes about 15 minutes.
+              A cozy farm game. By day the vegetables sit in their beds, at night they wander off. Seat
+              them so you can pay rent to the Crow King. Your progress is saved in the browser.
             </p>
           </div>
         </header>
@@ -87,8 +86,8 @@ export default function PlaytestPage() {
             />
           </div>
           <p className="text-sm text-white/60">
-            Best played on a computer (Chrome or Firefox), no install. Farmingo is a PC game —
-            on a phone it runs too, but use “Open full screen” and turn it sideways.
+            Best played on a computer (Chrome or Firefox), no install. On a phone
+            it runs too: use “Open full screen” and turn it sideways.
           </p>
         </section>
 
