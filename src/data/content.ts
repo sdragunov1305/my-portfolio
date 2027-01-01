@@ -3,6 +3,7 @@ import { batWhiteRetrospectiveBlocks } from "@/data/bat-white-retrospective-bloc
 import { deliverymanPostmortem2Blocks } from "@/data/deliveryman-postmortem-2-blocks";
 import { mediumEducationInnovationBlocks } from "@/data/medium-education-innovation-blocks";
 import { bingoFarmDevlogBlocks, bingoFarmMedia } from "@/data/bingo-farm-devlog-blocks";
+import { farmingoDay11Blocks, farmingoDay11Media } from "@/data/farmingo-day11-blocks";
 import { farmingoDay8Blocks, farmingoDay8Media } from "@/data/farmingo-day8-blocks";
 import { farmingoDay7Blocks, farmingoDay7Media } from "@/data/farmingo-day7-blocks";
 import { farmingoDay6Blocks, farmingoDay6Media } from "@/data/farmingo-day6-blocks";
@@ -277,6 +278,19 @@ export const farmingoDay3Vlog: VlogItem = {
   bodyBlocks: farmingoDay3Blocks,
 };
 
+/** День 11: бесплатное демо, Мухоловка ест мух, скрытый итог, честный проигрыш */
+export const farmingoDay11Vlog: VlogItem = {
+  id: "farmingo-the-flytrap-stopped-eating-my-carrots",
+  title: "Farmingo, day 11: the flytrap stopped eating my carrots",
+  date: "2027-01-01",
+  excerpt:
+    "A free demo in the browser, a flytrap that finally eats flies, a button that no longer tells you the answer, and a crow who stopped being polite.",
+  image: farmingoDay11Media.cover,
+  lightCover: true,
+  fullText: "",
+  bodyBlocks: farmingoDay11Blocks,
+};
+
 /** День 8: история Пугала и Клары, деревня-меню, четыре ранчо, наряды */
 export const farmingoDay8Vlog: VlogItem = {
   id: "farmingo-all-the-crows-left-except-one",
@@ -326,6 +340,7 @@ export const prototypeDiary = {
   nextAria: "Next devlog",
   /** Newest first. Each card opens its post; `cover` may be a GIF. */
   entries: [
+    { tag: "Day 11", vlog: farmingoDay11Vlog, cover: farmingoDay11Media.cover },
     { tag: "Day 8", vlog: farmingoDay8Vlog, cover: farmingoDay8Media.cover },
     { tag: "Day 7", vlog: farmingoDay7Vlog, cover: farmingoDay7Media.cover },
     { tag: "Day 6", vlog: farmingoDay6Vlog, cover: farmingoDay6Media.cover },
@@ -337,6 +352,7 @@ export const prototypeDiary = {
 
 /** Влоги / новости для секции Latest Updates (портал-стиль) */
 export const vlogs: VlogItem[] = [
+  farmingoDay11Vlog,
   farmingoDay8Vlog,
   farmingoDay7Vlog,
   farmingoDay6Vlog,
