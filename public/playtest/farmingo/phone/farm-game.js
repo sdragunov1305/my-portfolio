@@ -21,7 +21,7 @@ const pic = (k, cls = '') => k === 'scarecrow' && LOOK ? `<i class="look ${cls}"
 const plain = (k, cls = '') => k === 'scarecrow' && LOOK ? `<i class="look veg ${cls}">${LOOK}</i>` : `<i class="px1 veg ${cls}" style="background-image:url(img/d_${k}.webp)"></i>`;
 const warm = new Set(), preload = () => S.bag.forEach(({ k }) => { if (WALK.has(k) && !warm.has(k)) { warm.add(k); for (const p of 'vwd') new Image().src = `img/${p}_${k}.webp`; } });
 const glue = h => h.replace(/([+−]?\d+)(<i class="(?:coin|tix)"><\/i>[.,]?)/g, '<span class="nb">$1$2</span>');
-const fx = x => glue(x.replaceAll('{c}', C).replaceAll('{t}', T));
+const fx = x => glue(x.replaceAll('{c}', C).replaceAll('{t}', T).replace(/\{i:(\w+)\}/g, (_, k) => `<i class="mi" style="background-image:url(img/${k === 'fly' ? 'fly.svg' : `d_${k}.webp`})"></i>`));
 const track = () => {}; // личная проба, без счётчика
 
 function beep(f, d = .12, t = 'triangle') { if (!sound) return; try { ac ??= new AudioContext(); const o = ac.createOscillator(), g = ac.createGain(); o.type = t; o.frequency.value = f; g.gain.setValueAtTime(.12, ac.currentTime); g.gain.exponentialRampToValueAtTime(.001, ac.currentTime + d); o.connect(g).connect(ac.destination); o.start(); o.stop(ac.currentTime + d); } catch {} }
@@ -49,6 +49,7 @@ function drawField(B = S.board, hide = new Set(), r = count(S, B)) {
   const theft = ([f, t], cls = '') => { const [x, y] = P(f), dx = P(t)[0] - x, dy = P(t)[1] - y, q = Math.hypot(dx, dy), ux = dx / q, uy = dy / q, X = x + dx - ux * 34, Y = y + dy - uy * 34, a = 17;
     return `<path class="theft ${cls}" fill="none" stroke-linecap="round" stroke-linejoin="round" d="M${x + ux * 38} ${y + uy * 38}L${X} ${Y}M${X - ux * a - uy * a} ${Y - uy * a + ux * a}L${X} ${Y}L${X - ux * a + uy * a} ${Y - uy * a - ux * a}"/>`; };
   $('lines').innerHTML = hide.size ? '' : r.eaten.map(e => theft(e)).join('') + [...r.chew, ...r.kill].map(e => theft(e, 'chew')).join('') + r.turn.map(e => theft(e, 'turn')).join('') + r.lines.map(l => L(l, '#ffe27a')).join('') + Object.entries(r.rows).filter(([k]) => (S.pals[k] || 0) < 3).map(([, t]) => L(t, '#ff7f6b')).join('');
+  if (!hide.size && S.phase === 'day') flyHints(S.board, r);
   if (!hide.size) beds.forEach((b, i) => b.classList.toggle('cmb', !!r.combo?.c.includes(i)));
   return r;
 }
@@ -94,6 +95,21 @@ async function visit(z) {
   }
   await hopz(g, to, [0, 0], dur(z.k === 'snail' ? 1100 : 800), z.k === 'snail' ? 1 : 3, 1, A.s); g.remove(); goneFrom(id, false); palGrid();
 }
+// Мухоловка без слов: голодная просит сладкого соседа, сытая показывает, откуда прилетит муха, и сколько уже поймала
+function flyHints(B, r) {
+  const s = sel >= 0 ? cardAt(sel)?.k : drag?.on ? at25(S, drag.i)?.k : '', q = s === 'flytrap' ? k => SWEET.includes(k) : SWEET.includes(s) ? k => k === 'flytrap' : null;
+  beds.forEach((b, i) => b.classList.toggle('sweet', !!q && !!B[i] && q(B[i].k)));
+  B.forEach((c, i) => { if (c?.k !== 'flytrap') return; const f = r.flies.find(e => e[0] === i), add = h => beds[i].insertAdjacentHTML('beforeend', h);
+    if (c.fat) add(`<span class="fcount"><i></i>${c.fat}</span>`); if (!f) return add(`<span class="wish"><i style="background-image:url(img/d_${SWEET.find(k => S.bag.some(c => c.k === k)) || 'berry'}.webp)"></i><i class="ff"></i></span>`);
+    beds[f[1]].insertAdjacentHTML('beforeend', '<i class="fly1"></i>'); });
+}
+// Муха летит на сладкого соседа, кружит и попадает Мухоловке в рот
+async function catchFly(i, j, n) {
+  const V = beds[i].querySelector('.veg'); if (!V) return; const [x, y] = mid(i), [a, b] = mid(j), e = document.createElement('i'), ms = (fast ? .35 : 1) * 1500, P = [[x < innerWidth / 2 ? -360 : 360, -260], [a - x - 50, b - y - 60], [a - x + 34, b - y - 84], [a - x + 20, b - y - 34], [a - x - 34, b - y - 56], [(a - x) * .4, (b - y) * .4 - 70], [0, -12]];
+  await wait(n * 160); document.querySelectorAll('.fly1').forEach(q => q.remove()); e.className = 'bug'; e.style.left = x + 'px'; e.style.top = y + 'px'; document.body.append(e); track('fly'); beep(190, .5, 'sawtooth');
+  await e.animate(P.map(([X, Y], k) => ({ transform: `translate(-50%,-50%) translate(${X}px,${Y}px) rotate(${k % 2 ? -18 : 18}deg) scale(${k === P.length - 1 ? .5 : 1})`, easing: 'ease-in-out' })), { duration: ms }).finished; e.remove(); beep(160, .16, 'square');
+  flyText(x, y - 70, `${t.yum} <small>${fx(t.fly)}</small>`, true); await V.animate([{ transform: 'none' }, { transform: 'scale(1.2,1.1)' }, { transform: 'scale(.42,1.12)' }, { transform: 'scale(.5,1.06)' }, { transform: 'scale(1.1,.95)' }, { transform: 'none' }], { duration: fast ? 200 : 620 }).finished;
+}
 // Друзья (хомяк, кролик, крот, ёжик) тоже выбегают: каждый к своему овощу
 async function friends(r) {
   const go = Object.keys(PALS).map(k => [k, S.board.findIndex((c, i) => c?.k === k && r.v[i] > 0 && beds[i].querySelector('.veg'))]).filter(([k, i]) => S.pals[k] > 0 && !r.pals.includes(k) && i >= 0); if (!go.length || S.day % 2) return; const dur = ms => fast ? ms / 3 : ms;
@@ -119,7 +135,7 @@ function perkTip(id) {
 // Дом виден, только когда овощей больше, чем грядок
 function drawHouse(r, night) {
   const H = S.bag.length > cap(S) ? home(S) : []; $('house').hidden = !H.length; if (document.body.classList.contains('full') !== !!H.length) { document.body.classList.toggle('full', !!H.length); snap(); } if (!H.length) return;
-  $('house').innerHTML = `<b>${t.house}</b><div>${H.map((c, h) => `<button class="hm ${sel === SIZE + h ? 'sel' : ''}" data-i="${SIZE + h}" aria-label="${name(c.k)}" ${night ? 'style="visibility:hidden"' : ''}>${plain(c.k)}${r.hv[h] ? `<span class="v">${r.hv[h]}</span>` : ''}</button>`).join('')}</div>`;
+  $('house').innerHTML = `<b>${t.house}</b><div>${H.map((c, h) => `<button class="hm ${sel === SIZE + h ? 'sel' : ''}" data-i="${SIZE + h}" aria-label="${name(c.k)}" ${night && coming.has(c) ? 'style="visibility:hidden"' : ''}>${plain(c.k)}${r.hv[h] ? `<span class="v">${r.hv[h]}</span>` : ''}</button>`).join('')}</div>`;
 }
 // План поля для лавки: куда ляжет покупка
 const plan = n => `<span class="plan" role="img" aria-label="${t.bed} ${n + 1}">${[...Array(SIZE).keys()].map(i => `<u class="${i === n ? 'on' : S.lock?.includes(i) || S.block?.includes(i) ? 'no' : ''}">${i === 12 ? '<s></s>' : ''}</u>`).join('')}</span>`;
@@ -132,11 +148,17 @@ function quest() {
 // Деньги: сколько собрано и сколько нужно королю. В забеге дня аренды нет
 // Монетки выскакивают и летят к счётчику слева сверху; сумма растёт, когда они долетели
 let shown = 0, flying = [];
-function flyCoins(x, y, v) {
+function flyCoins(x, y, v, late = 0) {
   const q = ($('have').querySelector('.coin') || $('have')).getBoundingClientRect(), X = q.left + q.width / 2 - x, Y = q.top + q.height / 2 - y, n = v < 12 ? 1 : v < 50 ? 2 : 3, ms = fast ? 260 : 620;
   const p = Promise.all([...Array(n)].map((_, i) => { const e = document.createElement('i'); e.className = 'fc'; e.style.left = x + 'px'; e.style.top = y + 'px'; document.body.append(e); const dx = (i - (n - 1) / 2) * 30;
-    return e.animate([{ transform: 'translate(-50%,-50%) scale(.3)', opacity: 0 }, { transform: `translate(-50%,-50%) translate(${dx}px,-46px) scale(1.1)`, opacity: 1, offset: .28, easing: 'ease-in' }, { transform: `translate(-50%,-50%) translate(${X}px,${Y}px) scale(.8)`, opacity: 1 }], { duration: ms + i * (fast ? 20 : 60) }).finished.catch(() => {}).then(() => e.remove()); })).then(() => { have(shown + v); const c = $('have').querySelector('.coin'); c?.animate([{ transform: 'none' }, { transform: 'scale(1.35)' }, { transform: 'none' }], { duration: 180 }); });
+    return e.animate([{ transform: 'translate(-50%,-50%) scale(.3)', opacity: 0 }, { transform: `translate(-50%,-50%) translate(${dx}px,-14px) scale(1.1)`, opacity: 1, offset: .25, easing: 'ease-in' }, { transform: `translate(-50%,-50%) translate(${X}px,${Y}px) scale(.8)`, opacity: 1 }], { duration: ms + i * (fast ? 20 : 60), delay: late, fill: 'backwards' }).finished.catch(() => {}).then(() => e.remove()); })).then(() => { have(shown + v); const c = $('have').querySelector('.coin'); c?.animate([{ transform: 'none' }, { transform: 'scale(1.35)' }, { transform: 'none' }], { duration: 180 }); });
   flying.push(p); return p;
+}
+// Ценник: выпрыгивает над головой овоща, висит, чтобы его успели прочитать, и тает
+function priceTag(i, v) {
+  const V = beds[i].querySelector('.veg'), b = (V || beds[i]).getBoundingClientRect(), e = document.createElement('div'); e.className = 'ptag' + (v >= 50 ? ' hi' : ''); e.textContent = '+' + v; e.style.left = b.left + b.width / 2 + 'px'; e.style.top = Math.max(34, b.top + b.height * .1) + 'px'; document.body.append(e);
+  const at = (y, k) => `translate(-50%,-50%) translateY(${y}px) scale(${k})`, d = fast ? 800 : 1500;
+  e.animate([{ opacity: 0, transform: at(44, .4) }, { opacity: 1, transform: at(-10, 1.2), offset: .14, easing: 'ease-out' }, { opacity: 1, transform: at(-4, 1), offset: .22 }, { opacity: 1, transform: at(-8, 1), offset: .72, easing: 'ease-in' }, { opacity: 0, transform: at(-30, .95) }], { duration: d, fill: 'forwards' }).finished.catch(() => {}).then(() => e.remove());
 }
 let gotFrom = null; // во время сбора монеты набегают на кнопке, заранее сумму не показываем
 function have(n) { shown = n; if (gotFrom !== null && $('go')) { $('go').innerHTML = `<b class="run">+${n - gotFrom}${C}</b>`; $('bar').firstElementChild.style.width = Math.min(100, 100 * n / (need(S) || LV.goal || 1)) + '%'; } const m = LV.daily ? 0 : need(S) ?? 0; $('have').innerHTML = `<span class="hh">${n}${m ? `<small>/${m}</small>` : ''}</span>` + C; $('money').classList.toggle('sm', Math.max(n, m) > 999); $('money').classList.toggle('xs', Math.max(n, m) > 9999); }
@@ -188,13 +210,15 @@ function flyTicket(x, y) {
 }
 function flyText(x, y, txt, big) { const e = document.createElement('div'); e.className = 'fly'; e.innerHTML = txt; if (big) e.style.fontSize = '44px'; e.style.left = x + 'px'; e.style.top = y + 'px'; document.body.append(e); e.animate([{ opacity: 1, transform: 'translate(-50%,-50%) scale(.6)' }, { opacity: 1, transform: 'translate(-50%,-120%) scale(1.1)', offset: .3 }, { opacity: 0, transform: 'translate(-50%,-220%)' }], big ? 1200 : 850).onfinish = () => e.remove(); }
 
+let coming = new Set();
 async function newDay() {
   closeOv(); busy = true; sel = -1; undo = null; document.body.classList.remove('picked');
   const old = new Map(S.board.map((c, i) => [c, i]).filter(e => e[0]));
   if (S.rent < 2) track(`rent${S.rent + 1}-day${S.day}`);
+  const indoors = new Set(S.bag.length > cap(S) || !$('house').hidden ? home(S) : []), porch = $('house').getBoundingClientRect();
   reseed(S.day * 2); const ev = tour(S); S.clue = ev?.say ? S.day : 0; clue();
   const order = deal(S); if (easy() && S.bag.length === 4) { S.board.fill(null); const c = S.bag.filter(c => c.k !== 'scarecrow'), to = [7, 8, 13]; S.board[12] = S.bag.find(c => c.k === 'scarecrow'); c.forEach((x, i) => S.board[to[i]] = x); order.splice(0, order.length, 12, ...to); }
-  const hide = new Set(order); save(); post('seen', { v: [...new Set(S.bag.map(c => c.k))] }); fast = false; preload();
+  const hide = new Set(order); coming = new Set(home(S).filter(c => old.has(c))); save(); // кто уже в доме, тот ночью сидит дома post('seen', { v: [...new Set(S.bag.map(c => c.k))] }); fast = false; preload();
   const dur = ms => fast ? ms / 5 : ms;
   $('guestz')?.remove(); if ($('vis')) $('vis').hidden = true; drawField(S.board, hide); hud(); $('info').innerHTML = `<p>${t.night}</p>`;
   const F = $('fieldbox').getBoundingClientRect(), W = 120;
@@ -229,9 +253,9 @@ async function newDay() {
   const dry = j => !S.block?.includes(j) && !(guard && guard.i === j), beside = e => { const a = near[e.on].filter(dry), q = a.filter(j => !occ[j]); return q.length ? q : a; };
   // Кратчайшая дорога по плотам; если помосты перегородили путь, один прыжок подальше
   const road = (a, z) => { const from = { [a]: -1 }, q = [a]; while (q.length) { const c = q.shift(); if (c === z) { const o = []; for (let k = z; k !== a; k = from[k]) o.unshift(k); return o; } for (const j of near[c]) if (from[j] === undefined && (dry(j) || j === z)) { from[j] = c; q.push(j); } } return a === z ? [] : [z]; };
-  const men = [...order, ...home(S).map(c => c)].map(i => {
+  const men = [...order, ...coming].map(i => {
     const c = typeof i === 'number' ? S.board[i] : i, el = document.createElement('div'); el.className = 'runner'; el.innerHTML = hp(plain(c.k));
-    const o = old.get(c), at = o !== undefined ? mid(o) : typeof i !== 'number' ? door() : [F.left + F.width * Math.random(), F.bottom + W]; el.style.transform = `translate(${at[0]}px,${at[1]}px)`; el.style.zIndex = deep(at[1] - (c.k === 'scarecrow' ? F.height * .03 : 0)); walk.append(el); const stay = i === S.snail && o === i; if (stay) el.insertAdjacentHTML('beforeend', '<i class="hug" style="background-image:url(img/z_snail.webp)"></i>'); return { el, at, i, k: c.k, o, stay };
+    const o = old.get(c), at = o !== undefined ? mid(o)   : typeof i !== 'number' ? door() : indoors.has(c) && porch.width ? [porch.left + porch.width / 2, porch.top + porch.height / 2] : [F.left + F.width * Math.random(), F.bottom + W]; el.style.transform = `translate(${at[0]}px,${at[1]}px)`; el.style.zIndex = deep(at[1] - (c.k === 'scarecrow' ? F.height * .03 : 0)); walk.append(el); const stay = i === S.snail && o === i; if (stay) el.insertAdjacentHTML('beforeend', '<i class="hug" style="background-image:url(img/z_snail.webp)"></i>'); return { el, at, i, k: c.k, o, stay };
   });
   const guard = men.find(e => e.k === 'scarecrow' && e.i === e.o);
   const first = e => [...Array(SIZE).keys()].filter(dry).sort((a, b) => Math.hypot(still(a)[0] - e.at[0], still(a)[1] - e.at[1]) + occ[a] * 90 - Math.hypot(still(b)[0] - e.at[0], still(b)[1] - e.at[1]) - occ[b] * 90)[0];
@@ -281,8 +305,9 @@ async function collect() {
   hint(); reseed(S.day * 2 + 1); const before = S.coins, r = harvest(S); save(); const cb = r.combo; S.digN = r.dig; r.pals.forEach(k => S.pals[k]--); if (cb) S.zoo[cb.k]--; hud0(before, r.sum); r.pals.forEach(k => S.pals[k]++); if (cb) S.zoo[cb.k]++; $('tix').innerHTML = S.tix - r.tix + T;
   gotFrom = before; have(before); drawField(S.board, undefined, r); const got = r.v.map((v, i) => [v, i]).filter(a => a[0] > 0); flying = [];
   const step = Math.min(120, 1300 / Math.max(1, got.length));
-  for (const [n, [v, i]] of got.entries()) { const [x, y] = mid(i); beds[i].querySelector('.veg')?.classList.add('hop'); flyText(x, y, '+' + v); flyCoins(x, y, v); r.w[i].forEach(q => ({ edge: 1, crowd2: 1, pair: 1, feed: 1 })[q[1]] && perkHop({ edge: 'edge', crowd2: 'crowd', pair: 'pair' }[q[1]] || 'feed-' + S.board[i]?.k)); beep(420 + n * 25, .1); await wait(step); }
+  for (const [n, [v, i]] of got.entries()) { const [x, y] = mid(i); beds[i].querySelector('.veg')?.classList.add('hop'); priceTag(i, v); flyCoins(x, y + 14, v, fast ? 60 : 240); r.w[i].forEach(q => ({ edge: 1, crowd2: 1, pair: 1, feed: 1 })[q[1]] && perkHop({ edge: 'edge', crowd2: 'crowd', pair: 'pair' }[q[1]] || 'feed-' + S.board[i]?.k)); beep(420 + n * 25, .1); await wait(step); }
   for (const [h, v] of r.hv.entries()) if (v) { const b = document.querySelector(`.hm[data-i="${SIZE + h}"]`)?.getBoundingClientRect(); if (b) { flyText(b.left + b.width / 2, b.top, '+' + v); flyCoins(b.left + b.width / 2, b.top, v); } else have(shown + v); beep(620, .1); await wait(step); }
+  if (got.length) await wait(fast ? 120 : 450); // нижний ряд тоже надо успеть прочитать
   // Кто не дал ничего, говорит почему
   r.v.forEach((v, i) => { const z = !v && S.board[i] && r.w[i].map(q => t.zero[q[1]]).find(Boolean); if (z) flyText(...mid(i), `<small class="zero">${z}</small>`); });
   for (const [k, n] of [['kinds', r.kindsN], ['bank', r.bank], ['feast', r.feast]]) if (n) { const b = perkEl(k)?.getBoundingClientRect(); perkHop(k); if (b) { flyText(b.left + b.width / 2, b.bottom + 22, '+' + n + C); flyCoins(b.left + b.width / 2, b.bottom, n); } else have(shown + n); beep(700, .12); await wait(fast ? 80 : 420); }
@@ -302,6 +327,7 @@ async function collect() {
     await W.animate([{ transform: 'none' }, { transform: `translate(${dx * .5}px,${dy * .5}px) rotate(20deg)` }, { transform: `translate(${dx}px,${dy}px) scale(0)` }], { duration: 480, easing: 'ease-in' }).finished;
     beds[z].innerHTML = ''; flyText(...a, t.yum);
   }
+  await Promise.all(r.flies.map(([i, j], n) => catchFly(i, j, n)));
   if (r.vis) await visit(r.vis); await friends(r);
   for (const i of r.sold) { const W = beds[i].querySelector('.veg'); if (!W) continue; beep(880, .25); flyText(...mid(i), '+20' + C, true); flyCoins(...mid(i), 20); await W.animate([{ transform: 'none' }, { transform: 'translateY(-160px) scale(.4)', opacity: 0 }], { duration: fast ? 120 : 500 }).finished; W.remove(); }
   for (const [i, k] of [...r.turn.map(e => [e[1], e[2]]), ...r.born]) { const b = beds[i]; b.querySelector('.veg')?.remove(); b.querySelector('.fuse')?.remove(); b.insertAdjacentHTML('beforeend', veg(k, 'hop pop')); new Image().src = `img/d_${k}.webp`; flyText(...mid(i), t.becomes(name(k)), true); beep(560, .2); await wait(fast ? 200 : 900); }

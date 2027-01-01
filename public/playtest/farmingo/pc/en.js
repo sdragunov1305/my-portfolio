@@ -43,7 +43,7 @@ const EN = {
 "Даёт 1, каждый день на 1 больше, без предела": "Gives 1, and 1 more every day, no limit",
 "Даёт 2, у родника 7": "Gives 2, or 7 by a spring",
 "Даёт 1 и защищает всех соседей": "Gives 1 and protects all neighbours",
-"Ест морковь, клевер, клубнику, семечки и ворон рядом": "Eats carrots, clover, strawberries, seeds and crows nearby",
+"Ловит мух: они летят на сладких соседей": "Catches flies: they come for sweet neighbours",
 "Даёт 10. Раз в 3 вечера губит двух слабых соседей": "Gives 10. Ruins two weak neighbours once in 3 evenings",
 "Каждый вечер превращает цветок рядом в другой": "Turns a flower nearby into another every evening",
 "Старое пальто": "Old coat",

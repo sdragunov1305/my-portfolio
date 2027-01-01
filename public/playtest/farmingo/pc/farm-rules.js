@@ -1,5 +1,5 @@
 // Правила прототипа. Без экрана: этот же файл гоняют боты.
-const N = 5, SIZE = 25; let DAYS = 3;
+const N = 5, SIZE = 25; let DAYS = 3; const FLY = 3; // столько навсегда прибавляет Мухоловке каждая муха
 const RENT = [15];
 const OPEN = { 9: [6, 7, 8, 11, 12, 13, 16, 17, 18], 15: [5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19] }; // какие грядки открыты, остальные под замком
 const corners = S => { const o = [...Array(SIZE).keys()].filter(i => !S.lock?.includes(i)); const c = f => o.reduce((a, b) => f(b) > f(a) ? b : a); return [c(i => -i), c(i => i % 5 * 9 - i), c(i => i - i % 5 * 9), c(i => i)]; };
@@ -26,7 +26,7 @@ const VEG = {
 };
 // Ранчо: у каждого своя ферма, свои жители и свой ландшафт с первого дня
 const RANCH = { home: {}, green: { land: ['black', 'black', 'black'], warm: 1 }, forest: { land: ['shade', 'shade', 'shade', 'hill'] }, water: { land: ['water', 'water', 'water'] } };
-const FLOWERS = ['sunflower', 'clover', 'lotus', 'iris'], GROW = ['pumpkin', 'apple'], DIET = ['carrot', 'clover', 'berry', 'seed', 'crow'], SELL = 3, SPROUT = 2, BOOM = 3;
+const FLOWERS = ['sunflower', 'clover', 'lotus', 'iris'], GROW = ['pumpkin', 'apple'], SWEET = ['berry', 'apple', 'pumpkin', 'tomato', 'hive'], SELL = 3, SPROUT = 2, BOOM = 3;
 const born = () => { const ks = Object.keys(VEG).filter(k => VEG[k].r && !['seed', 'scarecrow'].includes(k)), w = k => [0, 5, 4, 2][VEG[k].r]; let x = Math.random() * ks.reduce((a, k) => a + w(k), 0); return ks.find(k => (x -= w(k)) < 0) || 'carrot'; };
 const fuse = c => BOOM - 1 - c.age % BOOM; // мухомор: сколько вечеров до вспышки, 0 значит сегодня
 const LOCKED = Object.keys(VEG).filter(k => VEG[k].lock).sort((a, b) => VEG[a].lock - VEG[b].lock);
@@ -131,7 +131,7 @@ function count(S, B = S.board, why = true) {
     if (k === 'cabbage' && (n = new Set(nb.map(j => B[j].k).filter(q => q !== 'cabbage' && q !== 'crow')).size)) add(i, n, 'kinds');
     if (k === 'wheat') { const y = (i / N) | 0; n = Q.filter(x => y*N+x !== i && is(B[y*N+x], 'wheat')).length; if (n) add(i, 2*n, 'row'); }
     if (k === 'pumpkin' && (n = Math.min(8, c.age >> 1))) add(i, n, 'grew');
-    if (k === 'weed' && c.fat) add(i, 3 * c.fat, 'ate'); if (k === 'flytrap' && c.fat) add(i, 4 * c.fat, 'ate');
+    if (k === 'weed' && c.fat) add(i, 3 * c.fat, 'ate'); if (k === 'flytrap' && c.fat) add(i, FLY * c.fat, 'flies');
     if (k === 'apple' && c.age) add(i, c.age, 'grew');
     if (k === 'tomato' && (n = nb.filter(j => ['cucumber', 'pepper', 'joker'].includes(B[j].k)).length)) add(i, 2 * n, 'mates');
     if (k === 'berry' && (n = Math.min(6, B.filter((q, j) => j !== i && is(q, 'berry')).length))) add(i, n, 'berries');
@@ -166,11 +166,13 @@ function count(S, B = S.board, why = true) {
   // Сорняк: ворона вкуснее всех, подсолнух и пугало он трогает, только если остальные дороже 6
   const chew = [], gone = new Set(), taste = j => B[j].k === 'crow' ? -1 : ['sunflower', 'scarecrow'].includes(B[j].k) ? 6 : v[j];
   B.forEach((c, i) => {
-    if (!c || (c.k !== 'weed' && c.k !== 'flytrap')) return;
+    if (!c || c.k !== 'weed') return;
     if (c.full) { w[i].push(['', 'full' + c.full]); return; }
-    const t = near[i].filter(j => B[j] && !gone.has(j) && !safe(j) && (c.k === 'weed' ? B[j].k !== 'weed' : DIET.includes(B[j].k))).sort((a, b) => taste(a) - taste(b))[0];
-    if (t !== undefined) { gone.add(t); chew.push([i, t]); w[t].push(['', c.k === 'weed' ? 'eaten' : 'eaten2']); }
+    const t = near[i].filter(j => B[j] && !gone.has(j) && !safe(j) && B[j].k !== 'weed').sort((a, b) => taste(a) - taste(b))[0];
+    if (t !== undefined) { gone.add(t); chew.push([i, t]); w[t].push(['', 'eaten']); }
   });
+  // Мухоловка: на сладкого соседа прилетает муха, её она и ест. Соседей не трогает
+  const flies = []; B.forEach((c, i) => { if (c?.k !== 'flytrap' || gone.has(i)) return; const t = near[i].find(j => B[j] && SWEET.includes(B[j].k) && !gone.has(j)); if (t !== undefined) { flies.push([i, t]); w[i].push(['', 'fly']); } });
   // Мухомор: раз в три вечера губит двух самых слабых обычных соседей. Конопля: превращает один цветок рядом
   const kill = [], turn = [], sold = [];
   B.forEach((c, i) => {
@@ -185,7 +187,7 @@ function count(S, B = S.board, why = true) {
   if (!S.tour || S.day >= PAL_DAY) for (const k in PALS) { const t = TRIPLES.find(t => t.every(i => is(B[i], k)) && t.some(i => B[i].k === k)); if (t) rows[k] = t; }
   const hv = S.bag.length > cap(S) ? home(S, B).map(c => c.k === 'mushroom' ? HOME_MUSHROOM : 0) : [];
   const kindsN = perks.kinds ? perks.kinds * new Set(B.filter(c => c && !['crow', 'scarecrow'].includes(c.k)).map(c => c.k)).size : 0, bank = perks.bank ? Math.min(10 * perks.bank, Math.floor(S.coins / 10)) : 0, feast = perks.feast ? 10 * perks.feast * (chew.length + (prey ? 1 : 0)) : 0, extra = kindsN + bank + feast;
-  return { v, w, hv, vis, combo: comboAt(S, B, v), eaten, chew, kill, turn, sold, extra, kindsN, bank, feast, lines, rows, sum: extra + v.reduce((a, b) => a + b, 0) + hv.reduce((a, b) => a + b, 0) + lines.length * S.line };
+  return { v, w, hv, vis, flies, combo: comboAt(S, B, v), eaten, chew, kill, turn, sold, extra, kindsN, bank, feast, lines, rows, sum: extra + v.reduce((a, b) => a + b, 0) + hv.reduce((a, b) => a + b, 0) + lines.length * S.line };
 }
 // Первый уровень: три аренды по пять дней, как этапы в рогаликах. Что нового утром каждого дня
 const STAGE = 5, STAGES = 3;
@@ -230,7 +232,7 @@ function harvest(S) {
   home(S).forEach(c => { if (c.full) c.full--; });
   S.board.forEach(c => { if (!c) return; c.age += RANCH[S.ranch]?.warm && GROW.includes(c.k) ? 2 : 1; if (c.full) c.full--; });
   const out = i => { const n = S.bag.indexOf(S.board[i]); if (n >= 0) S.bag.splice(n, 1); };
-  for (const [i, t] of r.chew) { const c = S.board[i]; c.fat = (c.fat || 0) + 1; c.full = c.k === 'weed' ? 2 : 1; out(t); }
+  for (const [i, t] of r.chew) { const c = S.board[i]; c.fat = (c.fat || 0) + 1; c.full = 2; out(t); } for (const [i] of r.flies) if (S.board[i]) S.board[i].fat = (S.board[i].fat || 0) + 1;
   r.kill.forEach(e => out(e[1])); r.sold.forEach(out); r.born = [];
   if (r.vis?.i >= 0 && !r.vis.no) { const { k, i } = r.vis; if (k === 'goat') { out(i); if (!S.land[i]) S.land[i] = 'black'; } if (k === 'boar') { const n = r.dig = Math.max(DIG, 3 * r.v[i]); out(i); S.coins += n; S.total += n; } if (k === 'fox') out(i); if (k === 'snail' && S.bag.includes(S.board[i])) S.board[i].stay = 1; if (k === 'squirrel' && roomy(S)) S.bag.push(card('seed')); } S.vis = null;
   for (const e of r.turn) { const c = S.board[e[1]], ks = [...FLOWERS, 'joker'].filter(k => k !== c.k); e[2] = c.k = ks[rint(ks.length)]; c.age = 0; }
