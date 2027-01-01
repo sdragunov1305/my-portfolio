@@ -64,14 +64,47 @@ function settle(S) {
   for (const c of S.bag) if (out.length < cap(S) && c.home) { c.home = false; out.push(c); }
   for (const c of [...S.bag].reverse()) if (out.length > cap(S) && !c.home && c.k !== 'crow' && c.k !== 'scarecrow') { c.home = true; out = out.filter(x => x !== c); }
 }
+// Звери-гости: утром видно, кто придёт вечером и к кому. Ирис, забор и Пугало рядом прогоняют тех, кто ест
+const ZOO = [], ZFOOD = { goat: ['cabbage', 'clover', 'wheat', 'rice', 'berry', 'lotus', 'carrot'], boar: ['mushroom', 'pumpkin', 'apple', 'tomato'] }, DIG = 25, CROAK = 4, BIG = 40; // живёт в панели и выбегает не каждый вечер
+const rim = i => i < N || i >= SIZE - N || i % N === 0 || i % N === N - 1;
+function visitAt(S, B, v, safe, gone = new Set()) {
+  const z = S.vis; if (!z) return null; const all = [...Array(SIZE).keys()], live = all.filter(i => B[i] && !gone.has(i)), calm = i => !safe(i) && !(S.pals[B[i].k] > 0) && !near[i].some(j => B[j]?.k === 'scarecrow'), low = a => a.sort((x, y) => v[x] - v[y] || x - y)[0], free = i => !B[i] && !S.block?.includes(i);
+  const enough = live.filter(i => !['crow', 'scarecrow'].includes(B[i].k)).length > 3, spot = () => all.filter(free).sort((x, y) => dist(x, z.i) - dist(y, z.i))[0];
+  const i = z.k === 'goat' ? enough ? low(live.filter(i => ZFOOD.goat.includes(B[i].k) && rim(i) && calm(i))) : undefined : z.k === 'boar' ? enough ? low(live.filter(i => ZFOOD.boar.includes(B[i].k) && calm(i))) : undefined
+    : z.k === 'fox' ? live.find(i => B[i].k === 'crow') : z.k === 'snail' ? live.filter(i => !['crow', 'scarecrow', 'seed'].includes(B[i].k)).sort((x, y) => v[y] - v[x] || x - y)[0] : spot();
+  return { k: z.k, i: i ?? -1, ...(z.no ? { no: 1 } : {}) };
+}
+const dist = (a, b) => Math.hypot(a % N - b % N, (a / N | 0) - (b / N | 0));
+// У каждого своя комбинация. Сложил: зверь поселился в панели. Повторил: ещё сердечко, и он выбегает чаще
+const kind = c => c && !['crow', 'scarecrow'].includes(c.k) ? c.k : '', by = (B, a, b) => { for (let i = 0; i < SIZE; i++) if (B[i]?.k === a) { const j = near[i].find(j => B[j]?.k === b); if (j >= 0) return [i, j]; } };
+const COMBO = {
+  goat: (S, B) => LINES.find(l => l.every(i => kind(B[i]) && rim(i)) && new Set(l.map(i => B[i].k)).size === N),
+  boar: (S, B) => by(B, 'mushroom', 'apple'),
+  squirrel: (S, B) => { const c = corners(S); for (const i of c) { const q = c.filter(j => kind(B[j]) && B[j].k === B[i]?.k); if (q.length > 2) return q; } },
+  snail: (S, B, v) => { const i = v.indexOf(Math.max(...v)); return v[i] >= BIG ? [i] : null; },
+  frog: (S, B) => { for (let i = N + 1; i < SIZE - N - 1; i++) if (i % N && i % N < N - 1 && !B[i] && !S.block?.includes(i)) { const q = [i - N, i + 1, i + N, i - 1]; if (q.every(j => kind(B[j]))) return q; } },
+  fox: (S, B) => by(B, 'crow', 'scarecrow'),
+};
+// С какого уровня истории открывается сам зверь, его второе и третье сердечко (из 12). После истории открыто всё
+const GATE = { fox: [2, 6, 9], goat: [3, 7, 10], frog: [4, 9, 11], snail: [6, 7, 12], boar: [8, 8, 9], squirrel: [10, 11, 12] };
+const gate = (S, k, h = S.zoo?.[k] || 0) => { const g = Math.ceil(GATE[k][Math.min(h, 2)] * (S.lvN || 12) / 12); return S.end || (S.lv ?? 99) >= g ? 0 : g; };
+const comboAt = (S, B, v) => { if (S.tour) return null; for (const k of [...ZOO].sort((a, b) => (S.zoo?.[a] || 0) - (S.zoo?.[b] || 0))) if ((S.zoo?.[k] || 0) < 3 && !gate(S, k)) { const c = COMBO[k](S, B, v); if (c) return { k, c }; } return null; }; // за вечер один
+const odds = h => [0, .5, .7, .9][h || 0]; // шанс, что зверь из панели выбежит
+// Выбегают только те, кто уже живёт в панели, и только если им есть чем заняться
+function invite(S) {
+  S.vis = null; if (S.tour || (S.end ? S.stage * DAYS + S.day : S.day) < 2) return; S.visIn = (S.visIn ?? 1) - 1; if (S.visIn > 0) return;
+  const v = count(S, S.board, false).v, free = [...Array(SIZE).keys()].filter(i => !S.board[i] && !S.block?.includes(i)), ok = shuffle(ZOO.filter(k => S.zoo?.[k] && (k !== S.visWas || Object.keys(S.zoo).length < 2) && (k !== 'squirrel' || roomy(S)) && (!['frog', 'squirrel'].includes(k) || free.length))).find(k => { S.vis = { k, i: free.length ? free[rint(free.length)] : 0 }; return visitAt(S, S.board, v, i => S.land?.[i] === 'fence' || near[i].some(j => S.board[j]?.k === 'iris')).i >= 0; });
+  if (!ok) { S.vis = null; S.visIn = 1; return; } S.visWas = ok; S.visIn = ['goat', 'boar'].includes(ok) ? 3 : 1 + rint(2); // кто ест, тот приходит реже
+}
 function deal(S) {
-  settle(S);
+  const stay = S.board?.findIndex(c => c?.stay) ?? -1, slept = stay >= 0 ? S.board[stay] : null; S.snail = -1; settle(S);
   const beds = shuffle([...Array(SIZE).keys()].filter(i => !S.block?.includes(i))), bag = shuffle(S.bag.filter(c => !c.home)).slice(0, cap(S));
   if (S.twist === 'ring' && !S.found && S.day > 2) beds.sort((a, b) => S.dug.includes(a) - S.dug.includes(b)); // под конец сами садятся туда, где ещё не искали
   S.board = Array(SIZE).fill(null);
   const me = bag.findIndex(c => c.k === 'scarecrow'), z = beds.indexOf(12); if (me >= 0 && z >= 0) [beds[me], beds[z]] = [beds[z], beds[me]]; // Пугало утром всегда посередине
+  if (slept) { delete slept.stay; const a = bag.indexOf(slept), q = beds.indexOf(stay); if (a >= 0 && q >= 0 && q !== me) { [beds[a], beds[q]] = [beds[q], beds[a]]; S.snail = stay; } } // кого обняла улитка, тот ночью не гулял
   bag.forEach((c, i) => { c.luck = c.k === 'clover' && Math.random() < 0.2; S.board[beds[i]] = c; });
-  S.left = S.swaps; S.phase = 'day';
+  S.left = S.swaps; S.phase = 'day'; invite(S);
   return bag.map((_, i) => beds[i]);
 }
 function shuffle(a) { for (let i = a.length - 1; i > 0; i--) { const j = rint(i + 1); [a[i], a[j]] = [a[j], a[i]]; } return a; }
@@ -113,9 +146,10 @@ function count(S, B = S.board, why = true) {
     if (k !== 'scarecrow' && k !== 'seed') {
       if (land[i] === 'black') add(i, 3, 'black'); if (land[i] === 'shade') add(i, 1, 'shade'); if (land[i] === 'fence') add(i, 1, 'fence');
       if (wet(i)) add(i, k === 'lotus' ? 5 : 1, 'water'); if (land[i] === 'hill' && (n = near[i].filter(j => !B[j] && !S.block?.includes(j)).length)) add(i, n, 'hill');
-      if (perks.edge && (i < N || i >= SIZE - N || i % N === 0 || i % N === N - 1)) add(i, 1, 'edge'); if (perks.crowd && nb.length >= 5) add(i, 2, 'crowd2');
+      if (perks.edge && (i < N || i >= SIZE - N || i % N === 0 || i % N === N - 1)) add(i, perks.edge, 'edge'); if (perks.crowd && nb.length >= 5) add(i, 2 * perks.crowd, 'crowd2'); if (perks.pair && nb.some(j => B[j].k === k)) add(i, perks.pair, 'pair');
     }
   });
+  const seat = S.vis?.k === 'frog' && !S.vis.no ? visitAt(S, B, v, safe) : null; if (seat && seat.i >= 0) near[seat.i].forEach(j => { if (B[j] && !['crow', 'scarecrow', 'seed'].includes(B[j].k)) add(j, CROAK, 'frog'); });
   const top = B.map((c, i) => c && c.k === 'eggplant' ? Math.max(0, ...near[i].map(j => B[j] && B[j].k !== 'eggplant' ? v[j] : 0)) : 0);
   top.forEach((n, i) => { if (n) add(i, n, 'copy'); });
   B.forEach((c, i) => {
@@ -147,12 +181,13 @@ function count(S, B = S.board, why = true) {
     if (c.k === 'cucumber' && c.age >= SELL - 1 && !gone.has(i)) { sold.push(i); gone.add(i); }
   });
   B.forEach((c, i) => { if (c?.k !== 'hemp') return; const t = near[i].find(j => B[j] && FLOWERS.includes(B[j].k) && !gone.has(j) && !safe(j)); if (t !== undefined) { gone.add(t); turn.push([i, t]); w[t].push(['', 'turns']); } });
+  const vis = visitAt(S, B, v, safe, gone), prey = vis && !vis.no && vis.i >= 0 && ['goat', 'boar', 'fox'].includes(vis.k); if (prey) { gone.add(vis.i); w[vis.i].push(['', 'z_' + vis.k]); }
   const lines = S.tour && S.day < LINE_DAY ? [] : LINES.map(l => S.lock?.length ? l.filter(i => !S.lock.includes(i)) : l).filter(l => l.length > 2 && l.every(i => B[i] && B[i].k !== 'crow'));
   const rows = {};
   if (!S.tour || S.day >= PAL_DAY) for (const k in PALS) { const t = TRIPLES.find(t => t.every(i => is(B[i], k)) && t.some(i => B[i].k === k)); if (t) rows[k] = t; }
   const hv = S.bag.length > cap(S) ? home(S, B).map(c => c.k === 'mushroom' ? HOME_MUSHROOM : 0) : [];
-  const kindsN = perks.kinds ? new Set(B.filter(c => c && !['crow', 'scarecrow'].includes(c.k)).map(c => c.k)).size : 0, bank = perks.bank ? Math.min(10, Math.floor(S.coins / 10)) : 0, extra = kindsN + bank;
-  return { v, w, hv, eaten, chew, kill, turn, sold, extra, kindsN, bank, lines, rows, sum: extra + v.reduce((a, b) => a + b, 0) + hv.reduce((a, b) => a + b, 0) + lines.length * S.line };
+  const kindsN = perks.kinds ? perks.kinds * new Set(B.filter(c => c && !['crow', 'scarecrow'].includes(c.k)).map(c => c.k)).size : 0, bank = perks.bank ? Math.min(10 * perks.bank, Math.floor(S.coins / 10)) : 0, feast = perks.feast ? 10 * perks.feast * (chew.length + (prey ? 1 : 0)) : 0, extra = kindsN + bank + feast;
+  return { v, w, hv, vis, combo: comboAt(S, B, v), eaten, chew, kill, turn, sold, extra, kindsN, bank, feast, lines, rows, sum: extra + v.reduce((a, b) => a + b, 0) + hv.reduce((a, b) => a + b, 0) + lines.length * S.line };
 }
 // Первый уровень: три аренды по пять дней, как этапы в рогаликах. Что нового утром каждого дня
 const STAGE = 5, STAGES = 3;
@@ -164,8 +199,9 @@ const LINE_DAY = 7, PAL_DAY = 4; // бинго и звери начинаютс�
 // Без конца: Король приходит каждые 4 дня, аренда растёт, пока хватает монет
 const ENDS = { home: [75, 145, 225, 350, 500, 680, 800, 870], green: [185, 215, 330, 430, 560, 740, 980, 1150], forest: [85, 200, 310, 440, 610, 830, 1020, 1250], water: [130, 205, 295, 420, 570, 765, 900, 980] }, HARD = [.7, .75, .8, .86, .92, 1, 1.1, 1.2];
 const endRent = (r, k) => Math.round((k < 8 ? ENDS[r][k] * HARD[k] : ENDS[r][7] * 1.2 * 1.3 ** (k - 7)) / 5) * 5;
-const early = S => !!S.end || !!S.tour && S.stage < STAGES - 1, need = S => S.end ? endRent(S.ranch, S.stage) : early(S) ? S.goals[S.stage] : RENT[S.rent], payDay = S => S.end ? DAYS * (S.stage + 1) : S.tour ? STAGE * (S.stage + 1) : DAYS;
-function payMid(S) { S.coins -= need(S); S.tix += RENT_TIX; S.stage++; if (S.end) { S.rent++; if (S.stage % 3 === 2) S.crowDue = 1; } S.shop = shopItems(S); S.phase = 'pick'; S.offer = null; S.nopick = 1; }
+const rents = S => S.goals.length + 1, early = S => !!S.end || S.stage < S.goals.length, need = S => S.end ? endRent(S.ranch, S.stage) : early(S) ? S.goals[S.stage] : RENT[S.rent], payDay = S => (S.tour ? STAGE : DAYS) * (S.stage + 1);
+const wider = S => !S.tour && !S.end && S.lock?.length && S.stage === 0; // после первой оплаты маленькое поле открывается целиком
+function payMid(S) { S.coins -= need(S); if (wider(S)) openBeds(S, 25); S.tix += RENT_TIX; S.bt = S.st = 0; S.stage++; if (S.end) { S.rent++; if (S.stage % 3 === 2) S.crowDue = 1; } S.shop = shopItems(S); S.phase = 'pick'; S.offer = null; S.nopick = 1; }
 // За раз приходит только один: после лавки и в вечер, когда кто-то приезжает сам, выбора нет
 const noPick = S => !!S.nopick || !!S.crowDue || (!!S.tour && !!TOUR[S.day + 1]?.join && S.told < S.day + 1);
 function skipPick(S) { S.nopick = 0; if (S.crowDue) { S.crowDue = 0; S.bag.push(card('crow')); S.crows++; } S.offer = null; S.day++; }
@@ -176,7 +212,7 @@ const TASKS = [
   ['crow', 12, (S, r) => S.board.some((c, i) => c?.k === 'crow' && near[i].some(j => S.board[j]?.k === 'scarecrow'))], ['sum80', 13, (S, r) => r.sum >= 80],
 ];
 const task = S => S.tour ? TASKS.filter(q => S.day >= q[1] && !S.jobs.includes(q[0]) && (q[0] !== 'alone' || S.bag.some(c => c.k === 'mushroom'))).pop() || null : null; // самое новое из несделанных: старое не держит
-function openBeds(S, n) { S.lock = OPEN[n] ? [...Array(SIZE).keys()].filter(j => !OPEN[n].includes(j)) : []; S.block = [...S.lock]; }
+function openBeds(S, n) { const busy = (S.block || []).filter(i => !(S.lock || []).includes(i)); S.lock = OPEN[n] ? [...Array(SIZE).keys()].filter(j => !OPEN[n].includes(j)) : []; S.block = [...new Set([...S.lock, ...busy])]; }
 function tour(S) {
   const e = S.tour ? TOUR[S.day] : null; if (!e || S.told >= S.day) return null; S.told = S.day;
   if (e.open) openBeds(S, e.open); if (e.guest) S.guest = S.later; if (e.pool) { S.fresh = e.pool; S.pool = [...new Set([...S.pool, e.pool])]; }
@@ -185,8 +221,10 @@ function tour(S) {
 }
 const met = S => (S.found || !['ring', 'quiet'].includes(S.twist)) && (!S.must || !S.guest || S.friend); // выполнено ли условие уровня
 function harvest(S) {
+  if (S.vis && Math.random() >= odds(S.zoo?.[S.vis.k])) S.vis.no = 1; // передумал и не пришёл
   const r = count(S); r.pals = [];
   for (const k in r.rows) if ((S.pals[k] || 0) < 3) { S.pals[k] = (S.pals[k] || 0) + 1; r.pals.push(k); }
+  if (r.combo) r.combo.h = (S.zoo ||= {})[r.combo.k] = (S.zoo[r.combo.k] || 0) + 1;
   r.ring = false; S.board.forEach((c, i) => { if (c && !S.dug.includes(i)) S.dug.push(i); });
   if (S.twist === 'ring' && !S.found && S.board[S.hid]) r.ring = S.found = true;
   if (S.twist === 'quiet') S.found = CORNERS.some(i => S.board[i]?.k === 'mushroom'); // угол свободен всегда: туда хватает одного хода
@@ -196,9 +234,10 @@ function harvest(S) {
   const out = i => { const n = S.bag.indexOf(S.board[i]); if (n >= 0) S.bag.splice(n, 1); };
   for (const [i, t] of r.chew) { const c = S.board[i]; c.fat = (c.fat || 0) + 1; c.full = c.k === 'weed' ? 2 : 1; out(t); }
   r.kill.forEach(e => out(e[1])); r.sold.forEach(out); r.born = [];
+  if (r.vis?.i >= 0 && !r.vis.no) { const { k, i } = r.vis; if (k === 'goat') { out(i); if (!S.land[i]) S.land[i] = 'black'; } if (k === 'boar') { const n = r.dig = Math.max(DIG, 3 * r.v[i]); out(i); S.coins += n; S.total += n; } if (k === 'fox') out(i); if (k === 'snail' && S.bag.includes(S.board[i])) S.board[i].stay = 1; if (k === 'squirrel' && roomy(S)) S.bag.push(card('seed')); } S.vis = null;
   for (const e of r.turn) { const c = S.board[e[1]], ks = [...FLOWERS, 'joker'].filter(k => k !== c.k); e[2] = c.k = ks[rint(ks.length)]; c.age = 0; }
   S.board.forEach((c, i) => { if (!r.born.length && c?.k === 'seed' && c.age >= SPROUT && S.bag.includes(c)) { c.k = born(); c.age = 0; r.born.push([i, c.k]); } });
-  r.tix = r.lines.length ? 1 : 0; S.tix += r.tix; const q = task(S); if (q && q[2](S, r)) { r.task = q[0]; S.jobs.push(q[0]); S.tix++; }
+  r.tix = r.lines.length && (ample(S) || !S.bt) ? 1 : 0; if (r.tix) S.bt = 1; S.tix += r.tix; const q = task(S); if (q && q[2](S, r)) { r.task = q[0]; S.jobs.push(q[0]); S.tix++; }
   S.coins += r.sum; S.total += r.sum; S.best = Math.max(S.best, r.sum);
   S.lateNow = !!S.tour && S.day >= payDay(S) && S.coins < need(S); if (S.lateNow) S.day--; // в обучении не проигрывают: день повторяется, Король ждёт
   if (S.lateNow || S.day < payDay(S)) { S.phase = 'pick'; S.offer = noPick(S) ? null : offer(S); }
@@ -221,8 +260,10 @@ function offer(S) {
 const HOUSE = 6, full = S => S.bag.length >= cap(S), roomy = S => S.bag.length < cap(S) + HOUSE; // в доме шесть мест
 function pick(S, k, instead) {
   if (instead) { const c = S.bag.filter(c => c.k === instead).sort((a, b) => a.age + 9 * (a.fat || 0) - b.age - 9 * (b.fat || 0))[0]; S.bag.splice(S.bag.indexOf(c), 1); }
-  if (k) S.bag.push(card(k)); else S.tix++; S.offer = null; S.day++; }
-const RENT_TIX = 3; // билетов за каждую оплату, ещё 1 за день с бинго и 1 за отказ от новичка
+  if (k) S.bag.push(card(k)); else if (skipT(S)) { S.tix++; S.st = 1; } S.offer = null; S.day++; }
+const RENT_TIX = 3; // билетов за каждую оплату. Ещё по одному за первое бинго и за первый отказ от новичка, раз за аренду
+const ample = S => !!S.end || S.lv === 99, skipT = S => ample(S) || !S.st; // в забеге дня и без конца билет дают каждый раз
+const tier = S => ample(S) || !S.lv ? 0 : Math.floor((S.lv - 1) * 4 / (S.lvN || 12)); // на каждом следующем ранчо лавка дороже
 function payRent(S) {
   S.coins -= RENT[S.rent]; S.tix += RENT_TIX; S.rent++; S.day = 1;
   if (crowAt(S.rent)) S.crowDue = 1; // приедет сама после первого дня, чтобы не вместе с другими
@@ -231,16 +272,16 @@ function payRent(S) {
 // Лавка: по одному товару из каждой группы. Предмет действует сразу, перк навсегда, ландшафт меняет грядку
 const SHOP = {
   item: { feed: 3, seeds: 1, water: 2, sack: 2, spade: 1 },
-  perk: { swap: 3, line: 4, kinds: 5, edge: 4, bank: 3, crowd: 4 },
+  perk: { swap: 3, line: 4, kinds: 5, edge: 4, bank: 3, crowd: 4, pair: 4, feast: 3 },
   land: { black: 3, water: 3, shade: 2, hill: 3, fence: 2, gold: 4 },
-}, SACK = 25;
-const IMG = { feed: 'compost', seeds: 'seed', water: 'can', sack: 'coin', spade: 'basket', swap: 'p_swap', line: 'ribbon', kinds: 'p_kinds', edge: 'p_edge', bank: 'p_bank', crowd: 'p_crowd' };
+}, SACK = 25, PERKMAX = 3; // перк можно взять до трёх раз, каждая ступень сильнее и дороже
+const IMG = { feed: 'compost', seeds: 'seed', water: 'can', sack: 'coin', spade: 'basket', swap: 'p_swap', line: 'ribbon', kinds: 'p_kinds', edge: 'p_edge', bank: 'p_bank', crowd: 'p_crowd', pair: 'p_pair', feast: 'p_feast' };
 function shopItems(S) {
   const have = [...new Set(S.bag.map(b => b.k))].filter(k => VEG[k].base), beds = [...Array(SIZE).keys()].filter(i => !S.gold.includes(i) && !S.land[i] && i !== 12 && !S.lock?.includes(i)), any = a => a[rint(a.length)];
-  const item = any(Object.keys(SHOP.item).filter(k => (k !== 'water' || S.bag.some(c => GROW.includes(c.k))) && (k !== 'feed' || have.length) && (k !== 'spade' || S.bag.length > 6)));
-  const perk = S.swaps === 1 && S.rent < 3 ? 'swap' : any(Object.keys(SHOP.perk).filter(k => k === 'swap' ? S.swaps < 4 : k === 'line' || !S.perks[k])), land = beds.length ? any(Object.keys(SHOP.land)) : null;
-  return [{ g: 'item', id: item, k: item === 'feed' ? any(have) : undefined, img: IMG[item], cost: SHOP.item[item] }, { g: 'perk', id: perk, img: IMG[perk], cost: perk === 'swap' && S.swaps > 1 ? 7 : SHOP.perk[perk] },
-    ...(land ? [{ g: 'land', id: land === 'water' ? 'pond' : land, n: any(beds), img: land === 'gold' ? 'bed_glow' : 'l_' + land, cost: SHOP.land[land] }] : [])];
+  const up = tier(S), item = any(Object.keys(SHOP.item).filter(k => (k !== 'water' || S.bag.some(c => GROW.includes(c.k))) && (k !== 'feed' || have.length) && (k !== 'spade' || S.bag.length > 6)));
+  const perk = S.swaps === 1 && S.rent < 3 ? 'swap' : any(Object.keys(SHOP.perk).filter(k => k === 'swap' ? S.swaps < 4 : k === 'line' || (S.perks[k] || 0) < PERKMAX)), land = beds.length ? any(Object.keys(SHOP.land)) : null;
+  return [{ g: 'item', id: item, k: item === 'feed' ? any(have) : undefined, img: IMG[item], cost: SHOP.item[item] + up }, { g: 'perk', id: perk, img: IMG[perk], lv: perk === 'swap' ? S.swaps : perk === 'line' ? S.line : (S.perks[perk] || 0) + 1, cost: up + (perk === 'swap' ? [3, 7, 10][S.swaps - 1] : perk === 'line' ? 4 + (S.line - 6) / 4 : SHOP.perk[perk] + 3 * (S.perks[perk] || 0)) },
+    ...(land ? [{ g: 'land', id: land === 'water' ? 'pond' : land, n: any(beds), img: land === 'gold' ? 'bed_glow' : 'l_' + land, cost: SHOP.land[land] + up }] : [])];
 }
 function buy(S, it) {
   S.tix -= it.cost; it.sold = true; const id = it.id;
@@ -260,16 +301,16 @@ function swapped(S, a, b) {
 function swap(S, a, b) { S.moved = (S.moved || 0) + 1; S.board = swapped(S, a, b); S.bag.forEach(c => c.home = !S.board.includes(c)); S.left--; }
 // Новый уровень поверх той же фермы
 function level(S, L, i, first) {
-  S.rent = i; S.day = 1; S.twist = L.twist; S.found = false; S.dug = []; S.friend = false; S.guest = L.guest || ''; S.must = !!L.must; S.pool = L.offer; S.fresh = first ? null : L.fresh || null; DAYS = L.days;
+  S.bt = S.st = 0; S.rent = i; S.day = 1; S.twist = L.twist; S.found = false; S.dug = []; S.friend = false; S.guest = L.guest || ''; S.must = !!L.must; S.pool = L.offer; S.fresh = first ? null : L.fresh || null; DAYS = L.days;
   S.lock = OPEN[L.size] ? [...Array(SIZE).keys()].filter(j => !OPEN[L.size].includes(j)) : []; const free = shuffle([...Array(SIZE).keys()].filter(j => j !== 12 && !S.lock.includes(j)));
   S.block = [...S.lock, ...(L.twist === 'build' ? free.slice(0, 5) : [])]; S.hid = L.twist === 'ring' ? free[0] : -1;
-  S.end = L.end ? 1 : 0; S.tour = L.long ? 1 : 0; S.told = 0; S.jobs = []; S.stage = 0; S.goals = [...(L.goals || [40, 200])]; S.moved = 0;
+  S.end = L.end ? 1 : 0; S.tour = L.long ? 1 : 0; S.told = 0; S.jobs = []; S.stage = 0; S.goals = L.end ? [] : [...(L.goals || (L.long ? [40, 200] : []))]; S.moved = 0;
   if (S.tour) { openBeds(S, 9); S.later = S.guest; S.guest = ''; S.pool = S.pool.filter(k => !['mushroom', 'pumpkin', 'clover', 'sunflower', 'rice'].includes(k)); }
   S.land ??= {}; S.perks ??= {}; S.ranch = L.ranch || 'home';
   if (first && RANCH[S.ranch]?.land) { const o = shuffle([...Array(SIZE).keys()].filter(j => j !== 12 && !S.lock.includes(j))); RANCH[S.ranch].land.forEach(k => S.land[o.pop()] = k); }
   L.start.forEach(k => { if (!(L.twist === 'quiet' && k === 'mushroom' && S.bag.some(c => c.k === k))) S.bag.push(card(k)); }); // гриб для задания только если своего нет
   if (!S.bag.some(c => c.k === 'scarecrow')) S.bag.push(card('scarecrow'));
 }
-if (typeof module !== 'undefined') module.exports = { noPick, skipPick, RANCH, payMid, need, early, payDay, STAGE, tour, task, TASKS, roomy, level, met, ASK, near, home, full, swapped, LOCKED, RENT, VEG, PALS, newGame, deal, count, harvest, pick, shopItems, payRent, buy, swap, offer, card, rint, IMG, endRent, SIZE };
+if (typeof module !== 'undefined') module.exports = { skipT, ZOO, odds, gate, GATE, noPick, skipPick, RANCH, payMid, wider, rents, PERKMAX, need, early, payDay, STAGE, tour, task, TASKS, roomy, level, met, ASK, near, home, full, swapped, LOCKED, RENT, VEG, PALS, newGame, deal, count, harvest, pick, shopItems, payRent, buy, swap, offer, card, rint, IMG, endRent, SIZE };
 
 return module.exports; })();

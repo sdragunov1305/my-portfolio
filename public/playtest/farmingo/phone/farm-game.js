@@ -40,25 +40,74 @@ function drawField(B = S.board, hide = new Set(), r = count(S, B)) {
     const c = hide.has(i) ? null : B[i];
     b.className = 'bed' + ({ black: ' blk', shade: ' shd', hill: ' hil', water: ' wtr' }[S.land?.[i]] || '') + (S.gold.includes(i) ? ' gold' : '') + (S.lock?.includes(i) ? ' lock' : S.block?.includes(i) ? ' block' : '') + (S.twist === 'ring' && !S.found && S.dug.includes(i) ? ' dug' : '') + (S.twist === 'quiet' && [0, 4, 20, 24].includes(i) ? ' cnr' : '') + (i === sel ? ' sel' : sel >= 0 && near[sel]?.includes(i) ? ' near' : '');
     const ld = S.land?.[i], tag = !c ? '' : c.k === 'amanita' ? (fuse(c) ? t.inDays(fuse(c)) : t.boom) : c.k === 'cucumber' ? (c.age >= SELL - 1 ? t.boom : t.inDays(SELL - 1 - c.age)) : c.k === 'seed' ? t.inDays(Math.max(1, SPROUT - c.age)) : '';
-    b.innerHTML = (ld && !['black', 'shade', 'hill'].includes(ld) ? `<i class="ld" style="background-image:url(img/l_${ld}.svg)"></i>` : '') + (tag ? `<span class="fuse ${tag === t.boom ? 'hot' : ''}">${tag}</span>` : '') + (c ? plain(c.k) + (r.eaten.some(e => e[0] === i) ? '<i class="coin loot"></i>' : c.k === 'mushroom' && !r.v[i] && !eaten.has(i) ? `<span class="loud">${t.noisy}</span>` : '') + (c.k === 'crow' ? '' : `<span class="v ${eaten.has(i) ? 'x' : r.v[i] ? '' : 'z'}">${r.v[i]}</span>`) : S.block?.includes(i) ? '' : S.twist === 'ring' && !S.found && S.dug.includes(i) ? '' : '') + (S.twist === 'ring' && !S.found && !S.dug.includes(i) && !S.block?.includes(i) ? '<span class="seek">?</span>' : '');
+    b.innerHTML = (ld && !['black', 'shade', 'hill'].includes(ld) ? `<i class="ld" style="background-image:url(img/l_${ld}.svg)"></i>` : '') + (tag ? `<span class="fuse ${tag === t.boom ? 'hot' : ''}">${tag}</span>` : '') + (c ? plain(c.k) + (r.eaten.some(e => e[0] === i) ? '<i class="coin loot"></i>' : c.k === 'mushroom' && !r.v[i] && !eaten.has(i) ? `<span class="loud">${t.noisy}</span>` : '') + (c.k === 'crow' ? '' : `<span class="v ${eaten.has(i) ? 'x' : r.v[i] ? '' : 'z'}">${r.v[i]}</span>`) : S.block?.includes(i) ? '' : S.twist === 'ring' && !S.found && S.dug.includes(i) ? '' : '') + (S.twist === 'ring' && !S.found && !S.dug.includes(i) && !S.block?.includes(i) ? '<span class="seek"><i class="rg"></i></span>' : '');
   });
+  if (!hide.size && r.vis && r.vis.i >= 0) beds[r.vis.i].insertAdjacentHTML('beforeend', `<i class="zt ${ZEAT[r.vis.k] ? 'bad' : ''}" style="background-image:url(img/z_${r.vis.k}.webp)"></i>`); if (!hide.size) visBox(r);
   $('field').classList.toggle('sums', !!drag?.on || sel >= 0); perkBar(r);
   if (!drag?.on) drawHouse(r, hide.size > 0);
   const L = (t, col) => { const a = t[0], z = t[t.length - 1]; return `<line x1="${P(a)[0]}" y1="${P(a)[1]}" x2="${P(z)[0]}" y2="${P(z)[1]}" stroke="${col}"/>`; };
   const theft = ([f, t], cls = '') => { const [x, y] = P(f), dx = P(t)[0] - x, dy = P(t)[1] - y, q = Math.hypot(dx, dy), ux = dx / q, uy = dy / q, X = x + dx - ux * 34, Y = y + dy - uy * 34, a = 17;
     return `<path class="theft ${cls}" fill="none" stroke-linecap="round" stroke-linejoin="round" d="M${x + ux * 38} ${y + uy * 38}L${X} ${Y}M${X - ux * a - uy * a} ${Y - uy * a + ux * a}L${X} ${Y}L${X - ux * a + uy * a} ${Y - uy * a - ux * a}"/>`; };
   $('lines').innerHTML = hide.size ? '' : r.eaten.map(e => theft(e)).join('') + [...r.chew, ...r.kill].map(e => theft(e, 'chew')).join('') + r.turn.map(e => theft(e, 'turn')).join('') + r.lines.map(l => L(l, '#ffe27a')).join('') + Object.entries(r.rows).filter(([k]) => (S.pals[k] || 0) < 3).map(([, t]) => L(t, '#ff7f6b')).join('');
+  if (!hide.size) beds.forEach((b, i) => b.classList.toggle('cmb', !!r.combo?.c.includes(i)));
   return r;
+}
+// Все звери сеткой. Нажал: видно, что он даёт или как его позвать
+let palSel = '';
+function palGrid() {
+  const own = Object.entries(PALS).filter(([k]) => S.pals[k] || S.pool?.includes(k) || S.tour || S.bag.some(c => c.k === k)).map(([k, id]) => ({ id, on: S.pals[k] || 0, h: S.pals[k] || 0, k })), met = S.zoo ||= {}, guests = S.tour ? [] : Object.keys(GATE).filter(id => ZOO.includes(id)).map(id => ({ id, on: met[id] || 0, h: met[id] || 0, z: 1 })), all = [...own, ...guests]; if (!all.some(p => p.id === palSel)) palSel = '';
+  const cur = all.find(p => p.id === palSel), txt = !cur ? `<small>${t.zoo.tap}</small>` : cur.z ? cur.on ? `<b>${t.zoo[cur.id][0]} <span class="hr">${'♥'.repeat(cur.h)}</span></b>${fx(t.zoo[cur.id][1])} ${fx(t.zoo.more(t.zoo[cur.id][3], odds(cur.h) * 100, gate(S, cur.id)))}` : `<b>${t.who}</b>${gate(S, cur.id) ? t.zoo.later(gate(S, cur.id)) : fx(t.zoo.how(t.zoo[cur.id][3]))}` : cur.on ? `<b>${t.pals[cur.id][0]} <span class="hr">${'♥'.repeat(cur.h)}</span></b>${fx(t.pals[cur.id][1](cur.h))} ${t.zoo.guard(name(cur.k))}` : `<b>${t.who}</b>${t.comes(name(cur.k))} ${fx(t.pals[cur.id][1](1))}`;
+  $('pals').innerHTML = `<div class="pg">${all.map(p => `<button class="pal ${p.on ? '' : 'no'} ${p.id === palSel ? 'on' : ''} ${p.id === palMay ? 'may' : ''} ${palOut.has(p.id) ? 'out' : ''}" data-id="${p.id}" aria-label="${p.on ? (p.z ? t.zoo[p.id][0] : t.pals[p.id][0]) : t.who}">${pic(p.z ? 'z_' + p.id : p.id)}${p.h ? `<u>${'♥'.repeat(p.h)}</u>` : ''}</button>`).join('')}</div><p class="ptx">${txt}</p>`; tightPals(); requestAnimationFrame(tightPals);
+}
+// Длинное задание сверху: сетка плотнее, чтобы не залезть на кнопки
+function tightPals() { const e = $('pals'); e?.classList.toggle('tight', e.getBoundingClientRect().top > 170); }
+$('pals').addEventListener('click', e => { const b = e.target.closest('.pal'); if (!b) return; palSel = palSel === b.dataset.id ? '' : b.dataset.id; beep(520, .06); palGrid(); });
+// Зверь ждёт вечера у края поля. Слева написано, что он сделает, на грядке его мордочка: переставь овощи, и он выберет другого
+const ZEAT = { goat: 1, boar: 1, fox: 1 };
+function visBox(r) {
+  let e = $('vis'); if (!e) { e = document.createElement('section'); e.id = 'vis'; e.className = 'box'; $('info').after(e); } const z = r?.vis; e.hidden = !z; if (!z) { mayPal(''); return; }
+    const [n, d, no] = t.zoo[z.k]; e.innerHTML = `<i class="px1" style="background-image:url(img/z_${z.k}.webp)"></i><p><b>${t.zoo.h(n, odds(S.zoo?.[z.k]) * 100)}</b>${fx(z.i >= 0 ? d : no)}</p>`;
+  mayPal(busy ? '' : z.k);
+}
+// Звери живут в панели: оттуда выпрыгивают на поле и туда же возвращаются
+const palOut = new Set(), palEl = id => $('pals').hidden ? null : $('pals').querySelector(`.pal[data-id="${id}"]`), mayPal = id => { palMay = id; document.querySelectorAll('#pals .pal').forEach(b => b.classList.toggle('may', b.dataset.id === id)); };
+let palMay = '';
+function slot(id, size) { const b = palEl(id)?.firstElementChild.getBoundingClientRect(); return b?.width ? { x: b.left + b.width / 2, y: b.top + b.height / 2, s: Math.min(1, b.height / size) } : { x: innerWidth + 120, y: 260, s: 1 }; }
+const goneFrom = (id, on) => { on ? palOut.add(id) : palOut.delete(id); palEl(id)?.classList.toggle('out', on); };
+const hopz = (g, a, b, ms, n, s0 = 1, s1 = 1) => { const k = []; for (let q = 0; q <= n * 4; q++) { const p = q / (n * 4), up = Math.sin((q % 4) / 4 * Math.PI) * 44, sc = s0 < s1 ? Math.min(s1, s0 + (s1 - s0) * p * 2.5) : Math.max(s1, s0 - (s0 - s1) * Math.max(0, p - .6) * 2.5); k.push({ transform: `translate(${a[0] + (b[0] - a[0]) * p}px,${a[1] + (b[1] - a[1]) * p - up}px) scale(${sc})` }); } g.firstElementChild.style.scale = b[0] < a[0] ? '-1 1' : '1 1'; return g.animate(k, { duration: ms, fill: 'forwards' }).finished; };
+// Вечер: зверь выбегает на грядку, делает своё дело и убегает
+async function visit(z) {
+  const dur = ms => fast ? ms / 3 : ms, id = z.k, A = slot(id, 112), say = (x, y, txt) => flyText(Math.min(x, innerWidth - 120), y, `<small class="zero">${txt}</small>`); mayPal(''); track('zoo-' + id);
+  if (z.no) { palEl(id)?.firstElementChild.animate([{ transform: 'none' }, { transform: 'translateY(-16px) rotate(-6deg)' }, { transform: 'none' }], { duration: dur(320), iterations: 2 }); say(A.x, A.y - 50, t.zoo.nah); return wait(dur(900)); }
+  const g = document.createElement('div'); g.id = 'guestz'; g.innerHTML = `<i style="background-image:url(img/z_${id}.webp)"></i>`; const x0 = A.x, y0 = A.y + 36 * A.s, pic1 = g.firstElementChild, bite = () => pic1.animate([{ transform: 'none' }, { transform: 'translateY(8px) scale(1.18,.84)' }, { transform: 'scale(.94,1.1)' }, { transform: 'none' }], { duration: dur(300), iterations: 2 }).finished;
+  g.style.left = x0 + 'px'; g.style.top = y0 + 'px'; g.style.transform = `scale(${A.s})`; g.style.zIndex = 30; document.body.append(g); goneFrom(id, true); beep(420, .1);
+  const m = z.i >= 0 ? mid(z.i) : null, to = m ? [m[0] - x0 + (ZEAT[z.k] || z.k === 'snail' ? 46 : 0), m[1] - y0 - 4] : [Math.min(0, ($('pals').getBoundingClientRect().left || innerWidth) - 70 - x0), 0];
+  if (!m) { await hopz(g, [0, 0], to, dur(520), 2, A.s); say(x0 + to[0], y0 - 96, t.zoo.miss); await wait(dur(800)); }
+  else {
+    await hopz(g, [0, 0], to, dur(z.k === 'snail' ? 1500 : 1000), z.k === 'snail' ? 1 : 3, A.s); const W = beds[z.i].querySelector('.veg');
+    if (ZEAT[z.k] && W) { beep(180, .2, 'square'); bite(); W.style.zIndex = 5; await W.animate([{ transform: 'none' }, { transform: 'translate(24px,-14px) rotate(18deg) scale(.8)' }, { transform: 'translate(44px,-20px) scale(0)' }], { duration: dur(620), easing: 'ease-in', fill: 'forwards' }).finished; beds[z.i].innerHTML = ''; flyText(...m, t.yum); await wait(dur(420)); }
+    if (z.k === 'goat') { beds[z.i].classList.add('blk'); flyText(m[0], m[1] - 96, t.zoo.soil, true); beep(560, .2); await wait(dur(700)); }
+    if (z.k === 'boar') { flyText(m[0], m[1] - 96, '+' + (S.digN || DIG) + C, true); beep(880, .25); flyCoins(m[0], m[1] - 60, S.digN || DIG); await wait(dur(700)); }
+    if (z.k === 'squirrel') { await bite(); beds[z.i].innerHTML = plain('seed', 'pop'); flyText(m[0], m[1] - 96, t.zoo.seed, true); beep(700, .2); await wait(dur(800)); }
+    if (z.k === 'snail') { await bite(); flyText(m[0], m[1] - 96, t.zoo.sleep, true); beep(300, .3); await wait(dur(700)); }
+    if (z.k === 'frog') { await bite(); flyText(m[0], m[1] - 96, t.zoo.croak, true); beep(240, .25, 'square'); await wait(dur(600)); }
+  }
+  await hopz(g, to, [0, 0], dur(z.k === 'snail' ? 1100 : 800), z.k === 'snail' ? 1 : 3, 1, A.s); g.remove(); goneFrom(id, false); palGrid();
+}
+// Друзья (хомяк, кролик, крот, ёжик) тоже выбегают: каждый к своему овощу
+async function friends(r) {
+  const go = Object.keys(PALS).map(k => [k, S.board.findIndex((c, i) => c?.k === k && r.v[i] > 0 && beds[i].querySelector('.veg'))]).filter(([k, i]) => S.pals[k] > 0 && !r.pals.includes(k) && i >= 0); if (!go.length || S.day % 2) return; const dur = ms => fast ? ms / 3 : ms;
+  await Promise.all(go.map(async ([k, i], n) => { await wait(dur(n * 160)); const id = PALS[k], A = slot(id, 96), [x, y] = mid(i), g = document.createElement('div'), to = [x + 44 - A.x, y + 10 - A.y - 28 * A.s]; g.className = 'frz'; g.innerHTML = `<i style="background-image:url(img/${id}.webp)"></i>`; g.style.left = A.x + 'px'; g.style.top = A.y + 28 * A.s + 'px'; g.style.transform = `scale(${A.s})`; document.body.append(g); goneFrom(id, true); await hopz(g, [0, 0], to, dur(760), 3, A.s); beds[i].querySelector('.veg')?.classList.add('hop'); flyText(x, y, '♥'); beep(640 + n * 60, .12); await wait(dur(420)); await hopz(g, to, [0, 0], dur(640), 3, 1, A.s); g.remove(); goneFrom(id, false); }));
 }
 // Купленные перки: значки над полем. Цифра показывает, что перк даёт; нажал или навёл, и видно описание
 const owned = r => { const p = S.perks || {}, it = t.item, o = [];
   if (S.swaps > 1) o.push(['swap', IMG.swap, '×' + S.swaps, t.own.swap(S.swaps)]); if (S.line > 6) o.push(['line', IMG.line, '+' + S.line, t.own.line(S.line)]);
-  for (const [k, n] of [['kinds', r?.kindsN], ['bank', r?.bank], ['edge', 1], ['crowd', 2]]) if (p[k]) o.push([k, IMG[k], '+' + (n || 0), it[k]()]);
+  for (const [k, n] of [['kinds', r?.kindsN], ['bank', r?.bank], ['feast', r?.feast], ['edge', p.edge], ['crowd', 2 * p.crowd], ['pair', p.pair]]) if (p[k]) o.push([k, IMG[k], ['kinds', 'bank', 'feast'].includes(k) ? 'I'.repeat(p[k]) : '+' + n, it[k](p[k]), p[k]]);
   for (const [k, n] of Object.entries(S.up || {})) if (n) o.push(['feed-' + k, k, '+' + n, t.own.feed(name(k), n)]); return o; };
 let perkHtml = '', perkWas = null;
 function perkBar(r) {
   const o = owned(r), h = o.map(([id, img, n, x]) => `<button class="pk ${id.startsWith('feed') ? 'fd' : ''}" data-p="${id}" aria-label="${x[0]}">${pic(img)}<b ${n === '+0' ? 'class="zz"' : ''}>${n}</b></button>`).join(''); if (h !== perkHtml) { perkHtml = h; $('perks').innerHTML = h; perkTip(); }
-  if ($('ov').classList.contains('on')) return; const now = Object.fromEntries(o.map(x => [x[0], /^(swap|line|feed)/.test(x[0]) ? x[2] : 1]));
+  if ($('ov').classList.contains('on')) return; const now = Object.fromEntries(o.map(x => [x[0], x[4] || x[2]]));
   if (perkWas) o.forEach(([id]) => { if (now[id] !== perkWas[id]) perkHop(id, 'new1', 1500); }); perkWas = now;
 }
 const perkEl = id => document.querySelector(`.pk[data-p="${id}"]`);
@@ -76,19 +125,31 @@ function drawHouse(r, night) {
 const plan = n => `<span class="plan" role="img" aria-label="${t.bed} ${n + 1}">${[...Array(SIZE).keys()].map(i => `<u class="${i === n ? 'on' : S.lock?.includes(i) || S.block?.includes(i) ? 'no' : ''}">${i === 12 ? '<s></s>' : ''}</u>`).join('')}</span>`;
 const cardAt = i => i < SIZE ? S.board[i] : home(S)[i - SIZE];
 function quest() {
-  let e = $('quest'); if (!e) { e = document.createElement('div'); e.id = 'quest'; e.className = 'box'; $('pals').before(e); }
-  const q = task(S), nw = t.tour, tw = t.tw[S.twist], g = S.guest && t.asks[S.guest], ok = S.twist === 'quiet' ? [0, 4, 20, 24].some(i => S.board[i]?.k === 'mushroom') : S.found && S.twist === 'ring'; e.hidden = !tw && !g && !q; $('pals').hidden = (!!S.tour && S.day < PAL_DAY) || !Object.keys(PALS).some(k => S.pals[k] || S.pool?.includes(k) || S.tour || S.bag.some(c => c.k === k));
+  let e = $('quest'); if (!e) { e = document.createElement('div'); e.id = 'quest'; e.className = 'box'; $('pals').before(e); e.addEventListener('click', () => { if (!busy && S.phase === 'day' && t.quest[S.twist] && !$('ov').classList.contains('on')) { beep(520, .06); void questCard(); } }); } // нажал на задание: подробности ещё раз
+  const q = task(S), nw = t.tour, tw = t.tw[S.twist], g = S.guest && t.asks[S.guest], ok = S.twist === 'quiet' ? [0, 4, 20, 24].some(i => S.board[i]?.k === 'mushroom') : S.found && S.twist === 'ring'; e.hidden = !tw && !g && !q; $('pals').hidden = (!!S.tour && S.day < PAL_DAY) || (S.tour && !Object.keys(PALS).length);
   e.innerHTML = (q ? `<div class="q job"><b>${nw.job}</b>${fx(nw.tasks[q[0]])}<small>${fx(nw.pay)}</small></div>` : '') + (tw ? `<div class="q ${ok ? 'ok' : ''}"><b>${tw[0]}</b>${ok ? t.met : tw[1]}${S.twist === 'ring' && !ok ? `<br><b>${t.quest.left(SIZE - new Set([...S.dug, ...S.block]).size)}</b>` : ''}</div>` : '') + (g ? `<div class="q ${S.friend ? 'ok' : ''}">${pic(S.guest)}<span><b>${S.friend ? (WED ? t.willcome : t.willcome0)(name(S.guest)) : (WED ? t.wants : t.wants0)(name(S.guest))}</b>${S.friend ? '' : g + (S.must ? t.must : '')}</span></div>` : '');
 }
+// Деньги: сколько собрано и сколько нужно королю. В забеге дня аренды нет
+// Монетки выскакивают и летят к счётчику слева сверху; сумма растёт, когда они долетели
+let shown = 0, flying = [];
+function flyCoins(x, y, v) {
+  const q = ($('have').querySelector('.coin') || $('have')).getBoundingClientRect(), X = q.left + q.width / 2 - x, Y = q.top + q.height / 2 - y, n = v < 12 ? 1 : v < 50 ? 2 : 3, ms = fast ? 260 : 620;
+  const p = Promise.all([...Array(n)].map((_, i) => { const e = document.createElement('i'); e.className = 'fc'; e.style.left = x + 'px'; e.style.top = y + 'px'; document.body.append(e); const dx = (i - (n - 1) / 2) * 30;
+    return e.animate([{ transform: 'translate(-50%,-50%) scale(.3)', opacity: 0 }, { transform: `translate(-50%,-50%) translate(${dx}px,-46px) scale(1.1)`, opacity: 1, offset: .28, easing: 'ease-in' }, { transform: `translate(-50%,-50%) translate(${X}px,${Y}px) scale(.8)`, opacity: 1 }], { duration: ms + i * (fast ? 20 : 60) }).finished.catch(() => {}).then(() => e.remove()); })).then(() => { have(shown + v); const c = $('have').querySelector('.coin'); c?.animate([{ transform: 'none' }, { transform: 'scale(1.35)' }, { transform: 'none' }], { duration: 180 }); });
+  flying.push(p); return p;
+}
+let gotFrom = null; // во время сбора монеты набегают на кнопке, заранее сумму не показываем
+function have(n) { shown = n; if (gotFrom !== null && $('go')) { $('go').innerHTML = `<b class="run">+${n - gotFrom}${C}</b>`; $('bar').firstElementChild.style.width = Math.min(100, 100 * n / (need(S) || LV.goal || 1)) + '%'; } const m = LV.daily ? 0 : need(S) ?? 0; $('have').innerHTML = `<span class="hh">${n}${m ? `<small>/${m}</small>` : ''}</span>` + C; $('money').classList.toggle('sm', Math.max(n, m) > 999); $('money').classList.toggle('xs', Math.max(n, m) > 9999); }
 function hud(sum) {
   quest();
-  const nd = need(S) ?? 0, d = payDay(S) - Math.max(1, S.day) + 1, from = S.tour ? payDay(S) - STAGE : S.end ? payDay(S) - LV.days : 0;
-  $('rtext').innerHTML = LV.daily ? `${t.daily.name}<br><b>${t.daily.left(d)}</b>` : `${S.end ? t.endless(S.stage + 1) : S.tour ? t.tour.name(S.stage + 1, STAGES) : t.tour.level(LJ + 1, LK, LR)}<br><b>${nd}${C} ${t.due(d)}</b>`;
-  $('have').innerHTML = S.coins + C; $('money').classList.toggle('sm', S.coins > 999); $('tix').innerHTML = S.tix + T; $('bar').firstElementChild.style.width = Math.min(100, 100 * S.coins / (nd || LV.goal || 1)) + '%';
-  $('days').innerHTML = [...Array(payDay(S) - from)].map((_, i) => `<b class="${i + from < S.day ? 'on' : ''}"></b>`).join('');
-  $('go').innerHTML = sum === undefined ? t.wait : fx(t.go(sum));
+  const nd = need(S) ?? 0, from = payDay(S) - (S.tour ? STAGE : LV.days);
+  const len = payDay(S) - from, at = Math.max(1, Math.min(len, S.day - from));
+  $('rtext').innerHTML = LV.daily ? `<b class="rn">${t.daily.name}</b>` : S.end ? t.endless(S.stage + 1) : S.tour ? t.tour.name(S.stage + 1, rents(S)) : t.tour.level(S.stage + 1, rents(S), LR);
+  have(S.coins);  $('tix').innerHTML = S.tix + T; $('bar').firstElementChild.style.width = Math.min(100, 100 * S.coins / (nd || LV.goal || 1)) + '%';
+  $('days').style.setProperty('--n', len); $('days').innerHTML = `<span class="dd ${at === len && !LV.daily ? 'lst' : ''}">${t.dayOf(at, len)}</span>` + [...Array(len)].map((_, i) => `<b class="${i + from < S.day ? 'on' : ''}"></b>`).join('');
+  $('go').innerHTML = sum === undefined ? t.wait : t.go;
   const wt = !!S.tour && S.day === 3 && S.left > 0 && S.phase === 'day' && !S.moved && !busy; if (wt) $('go').innerHTML = t.tour.first; $('go').disabled = busy || wt; $('undo').disabled = busy || !undo; $('undo').textContent = t.undo; $('rule').textContent = t.rules; $('snd').textContent = t.snd(sound); $('bag').textContent = t.bag(S.bag.length);
-  $('pals').innerHTML = Object.entries(PALS).filter(([k]) => S.pals[k] || S.pool?.includes(k) || S.tour || S.bag.some(c => c.k === k)).map(([k, id]) => { const h = S.pals[k] || 0, p = t.pals[id]; return `<div class="pal ${h ? '' : 'no'}">${pic(id)}<div>${h ? `<b>${p[0]} <span class="hr">${'♥'.repeat(h)}</span></b>${fx(p[1](h))}` : `<b>${t.who}</b>${t.comes(name(k))} ${fx(p[1](1))}`}</div></div>`; }).join('');
+  palGrid();
 }
 function info(r) {
   clue();
@@ -100,7 +161,7 @@ function info(r) {
     return;
   }
   const hearts = Object.keys(r.rows).filter(k => (S.pals[k] || 0) < 3), m = t.moves(S.left);
-  info2(S.bag.length < 3 && S.day < 2 ? t.h1 : S.rent === 0 && S.day < 4 && S.left ? t.h2 : !$('house').hidden && S.left && !META.moved ? t.houseHint : hearts.length ? t.row3(S.pals[hearts[0]] && t.pals[PALS[hearts[0]]][0]) + m : r.lines.length ? t.bingo(r.lines.length, r.lines.length * S.line) + m : m);
+  info2(S.bag.length < 3 && S.day < 2 ? t.h1 : S.rent === 0 && S.day < 4 && S.left ? t.h2 : !$('house').hidden && S.left && !META.moved ? t.houseHint : hearts.length ? t.row3(S.pals[hearts[0]] && t.pals[PALS[hearts[0]]][0]) + m : r.combo ? t.zoo.cmb(S.zoo?.[r.combo.k]) + m : r.lines.length ? t.bingo(r.lines.length) + m : m);
 }
 function render() { if (!S) return; clue(); preload(); const r = drawField(); hud(r.sum); info(r); tip(); guide(); return r; }
 // Подсказка у овоща, пока игрок ни разу не подвинул (и ещё раз, когда купил лишний ход)
@@ -112,8 +173,8 @@ function bestMove() {
 function tip() {
   const e = $('tip'); beds.forEach(b => b.classList.remove('to')); e.hidden = true;
   if (busy || drag?.on || sel >= 0 || S.phase !== 'day' || !S.left || (S.hint || 0) >= S.swaps || (S.rent === 0 && S.day < 3)) return;
-  const m = bestMove(); if (!m) return;
-  e.hidden = false; e.innerHTML = fx(S.swaps === 1 ? t.tipUp(m.up) : t.tipN(S.swaps)); beds[m.b].classList.add('to');
+  const m = S.swaps === 1 ? S.rent ? null : bestMove() : { a: S.board.findIndex(c => c && c.k !== 'crow') }; if (!m || m.a < 0) return; // лучший ход показываем только в обучении
+  e.hidden = false; e.innerHTML = fx(S.swaps === 1 ? t.tipUp : t.tipN(S.swaps)); if (S.swaps === 1) beds[m.b].classList.add('to');
   const f = $('fieldbox').getBoundingClientRect(), b = beds[m.a].getBoundingClientRect(), x = b.left + b.width / 2 - f.left - 4, w = e.offsetWidth;
   const L = Math.max(4, Math.min(f.width - w - 12, x - w / 2)), dn = m.a < N; e.className = dn ? 'dn' : ''; e.style.left = L + 'px'; e.style.setProperty('--a', x - L + 'px');
   e.style.top = (dn ? b.bottom - f.top + 8 : b.top - f.top - e.offsetHeight - 12) + 'px';
@@ -135,7 +196,7 @@ async function newDay() {
   const order = deal(S); if (easy() && S.bag.length === 4) { S.board.fill(null); const c = S.bag.filter(c => c.k !== 'scarecrow'), to = [7, 8, 13]; S.board[12] = S.bag.find(c => c.k === 'scarecrow'); c.forEach((x, i) => S.board[to[i]] = x); order.splice(0, order.length, 12, ...to); }
   const hide = new Set(order); save(); post('seen', { v: [...new Set(S.bag.map(c => c.k))] }); fast = false; preload();
   const dur = ms => fast ? ms / 5 : ms;
-  drawField(S.board, hide); hud(); $('info').innerHTML = `<p>${t.night}</p>`;
+  $('guestz')?.remove(); if ($('vis')) $('vis').hidden = true; drawField(S.board, hide); hud(); $('info').innerHTML = `<p>${t.night}</p>`;
   const F = $('fieldbox').getBoundingClientRect(), W = 120;
   $('night').classList.add('on'); post('night', { v: 1 }); if (easy()) hint($('fieldbox'), t.tut[2]), $('hint').classList.add('mid');
   // Не скользят, а прыгают: присел, подскочил дугой, шлёпнулся, снова. Двигаются только в воздухе
@@ -170,7 +231,7 @@ async function newDay() {
   const road = (a, z) => { const from = { [a]: -1 }, q = [a]; while (q.length) { const c = q.shift(); if (c === z) { const o = []; for (let k = z; k !== a; k = from[k]) o.unshift(k); return o; } for (const j of near[c]) if (from[j] === undefined && (dry(j) || j === z)) { from[j] = c; q.push(j); } } return a === z ? [] : [z]; };
   const men = [...order, ...home(S).map(c => c)].map(i => {
     const c = typeof i === 'number' ? S.board[i] : i, el = document.createElement('div'); el.className = 'runner'; el.innerHTML = hp(plain(c.k));
-    const o = old.get(c), at = o !== undefined ? mid(o) : typeof i !== 'number' ? door() : [F.left + F.width * Math.random(), F.bottom + W]; el.style.transform = `translate(${at[0]}px,${at[1]}px)`; el.style.zIndex = deep(at[1] - (c.k === 'scarecrow' ? F.height * .03 : 0)); walk.append(el); return { el, at, i, k: c.k, o };
+    const o = old.get(c), at = o !== undefined ? mid(o) : typeof i !== 'number' ? door() : [F.left + F.width * Math.random(), F.bottom + W]; el.style.transform = `translate(${at[0]}px,${at[1]}px)`; el.style.zIndex = deep(at[1] - (c.k === 'scarecrow' ? F.height * .03 : 0)); walk.append(el); const stay = i === S.snail && o === i; if (stay) el.insertAdjacentHTML('beforeend', '<i class="hug" style="background-image:url(img/z_snail.webp)"></i>'); return { el, at, i, k: c.k, o, stay };
   });
   const guard = men.find(e => e.k === 'scarecrow' && e.i === e.o);
   const first = e => [...Array(SIZE).keys()].filter(dry).sort((a, b) => Math.hypot(still(a)[0] - e.at[0], still(a)[1] - e.at[1]) + occ[a] * 90 - Math.hypot(still(b)[0] - e.at[0], still(b)[1] - e.at[1]) - occ[b] * 90)[0];
@@ -184,9 +245,9 @@ async function newDay() {
   };
   await wait(dur(420));
   // Пугало ночью стоит на своём месте и сторожит
-  await Promise.all(men.map(async e => { if (e.k === 'scarecrow') return; if (e.o !== undefined) { await wait(dur(Math.random() * (slow ? 500 : 420))); await dig(e); beep(260 + Math.random() * 120, .07); } body(e, 'run'); if (pond) { for (let q = 0; q < 3; q++) { const a = e.on < 0 ? [first(e)] : beside(e); if (a.length) await leap(e, a[rint(a.length)], dur((slow ? 480 : 400) + Math.random() * 90)); await wait(dur(60 + Math.random() * 120)); } return; } for (let q = 0; q < 2; q++) await run(e, spot(e), dur((slow ? 440 : 360) + Math.random() * 90)); }));
+  await Promise.all(men.map(async e => { if (e.k === 'scarecrow' || e.stay) return; if (e.o !== undefined) { await wait(dur(Math.random() * (slow ? 500 : 420))); await dig(e); beep(260 + Math.random() * 120, .07); } body(e, 'run'); if (pond) { for (let q = 0; q < 3; q++) { const a = e.on < 0 ? [first(e)] : beside(e); if (a.length) await leap(e, a[rint(a.length)], dur((slow ? 480 : 400) + Math.random() * 90)); await wait(dur(60 + Math.random() * 120)); } return; } for (let q = 0; q < 2; q++) await run(e, spot(e), dur((slow ? 440 : 360) + Math.random() * 90)); }));
   // Ещё в темноте рассаживаются, с рассветом замирают и притворяются обычными
-  await Promise.all(men.map(async (e, n) => { if (e.k === 'scarecrow' && e.i === e.o) return; await wait(dur(n * Math.min(70, 700 / men.length))); if (pond && typeof e.i === 'number') { for (const j of e.on < 0 ? [e.i] : road(e.on, e.i)) await leap(e, j, dur(slow ? 430 : 360)); } else { if (pond) lift(e, dur(620)); await run(e, typeof e.i === 'number' ? mid(e.i) : door(), dur(slow ? 400 : 330)); } beep(300 + n * 18, .06); if (typeof e.i === 'number') { await dig(e, true); } e.el.innerHTML = hp(plain(e.k)); }));
+  await Promise.all(men.map(async (e, n) => { if ((e.k === 'scarecrow' && e.i === e.o) || e.stay) return; await wait(dur(n * Math.min(70, 700 / men.length))); if (pond && typeof e.i === 'number') { for (const j of e.on < 0 ? [e.i] : road(e.on, e.i)) await leap(e, j, dur(slow ? 430 : 360)); } else { if (pond) lift(e, dur(620)); await run(e, typeof e.i === 'number' ? mid(e.i) : door(), dur(slow ? 400 : 330)); } beep(300 + n * 18, .06); if (typeof e.i === 'number') { await dig(e, true); } e.el.innerHTML = hp(plain(e.k)); }));
   beds.forEach(b => b.classList.remove('hole'));
   if (pond) men.forEach(e => lift(e, dur(700), true)); await wait(dur(350)); $('night').classList.remove('on'); post('night', { v: 0 }); hint(); $('info').innerHTML = `<p>${t.dawn}</p>`; await wait(dur(380));
   walk.remove(); men.forEach(e => { if (typeof e.i === 'number') beds[e.i].innerHTML = plain(S.board[e.i].k); });
@@ -217,27 +278,32 @@ async function cheer(ids, words, quick) {
 }
 async function collect() {
   if (busy) return; S.clue = 0; clue(); busy = true; fast = false; sel = -1; undo = null; document.body.classList.remove('picked'); $('tip').hidden = true;
-  hint(); reseed(S.day * 2 + 1); const before = S.coins, r = harvest(S); save(); r.pals.forEach(k => S.pals[k]--); hud0(before, r.sum); r.pals.forEach(k => S.pals[k]++); $('tix').innerHTML = S.tix - r.tix + T;
-  drawField(S.board, undefined, r); const got = r.v.map((v, i) => [v, i]).filter(a => a[0] > 0); let sum = before;
+  hint(); reseed(S.day * 2 + 1); const before = S.coins, r = harvest(S); save(); const cb = r.combo; S.digN = r.dig; r.pals.forEach(k => S.pals[k]--); if (cb) S.zoo[cb.k]--; hud0(before, r.sum); r.pals.forEach(k => S.pals[k]++); if (cb) S.zoo[cb.k]++; $('tix').innerHTML = S.tix - r.tix + T;
+  gotFrom = before; have(before); drawField(S.board, undefined, r); const got = r.v.map((v, i) => [v, i]).filter(a => a[0] > 0); flying = [];
   const step = Math.min(120, 1300 / Math.max(1, got.length));
-  for (const [n, [v, i]] of got.entries()) { const [x, y] = mid(i); beds[i].querySelector('.veg')?.classList.add('hop'); flyText(x, y, '+' + v); sum += v; r.w[i].forEach(q => ({ edge: 1, crowd2: 1, feed: 1 })[q[1]] && perkHop({ edge: 'edge', crowd2: 'crowd' }[q[1]] || 'feed-' + S.board[i]?.k)); $('have').innerHTML = sum + C; beep(420 + n * 25, .1); await wait(step); }
-  for (const [h, v] of r.hv.entries()) if (v) { const b = document.querySelector(`.hm[data-i="${SIZE + h}"]`)?.getBoundingClientRect(); if (b) flyText(b.left + b.width / 2, b.top, '+' + v); sum += v; $('have').innerHTML = sum + C; beep(620, .1); await wait(step); }
+  for (const [n, [v, i]] of got.entries()) { const [x, y] = mid(i); beds[i].querySelector('.veg')?.classList.add('hop'); flyText(x, y, '+' + v); flyCoins(x, y, v); r.w[i].forEach(q => ({ edge: 1, crowd2: 1, pair: 1, feed: 1 })[q[1]] && perkHop({ edge: 'edge', crowd2: 'crowd', pair: 'pair' }[q[1]] || 'feed-' + S.board[i]?.k)); beep(420 + n * 25, .1); await wait(step); }
+  for (const [h, v] of r.hv.entries()) if (v) { const b = document.querySelector(`.hm[data-i="${SIZE + h}"]`)?.getBoundingClientRect(); if (b) { flyText(b.left + b.width / 2, b.top, '+' + v); flyCoins(b.left + b.width / 2, b.top, v); } else have(shown + v); beep(620, .1); await wait(step); }
   // Кто не дал ничего, говорит почему
   r.v.forEach((v, i) => { const z = !v && S.board[i] && r.w[i].map(q => t.zero[q[1]]).find(Boolean); if (z) flyText(...mid(i), `<small class="zero">${z}</small>`); });
-  for (const [k, n] of [['kinds', r.kindsN], ['bank', r.bank]]) if (n) { const b = perkEl(k)?.getBoundingClientRect(); perkHop(k); if (b) flyText(b.left + b.width / 2, b.bottom + 22, '+' + n + C); sum += n; $('have').innerHTML = sum + C; beep(700, .12); await wait(fast ? 80 : 420); }
-  for (const [n, l] of r.lines.entries()) { const [x, y] = mid(l[2]); await cheer(l, l.length < 5 ? t.bingo3 : t.bingoWord, n > 0); perkHop('line'); flyText(x, y, '+' + S.line + C, true); sum += S.line; $('have').innerHTML = sum + C; beep(880, .2); await wait(fast ? 60 : n ? 120 : 420); }
+  for (const [k, n] of [['kinds', r.kindsN], ['bank', r.bank], ['feast', r.feast]]) if (n) { const b = perkEl(k)?.getBoundingClientRect(); perkHop(k); if (b) { flyText(b.left + b.width / 2, b.bottom + 22, '+' + n + C); flyCoins(b.left + b.width / 2, b.bottom, n); } else have(shown + n); beep(700, .12); await wait(fast ? 80 : 420); }
+  for (const [n, l] of r.lines.entries()) { const [x, y] = mid(l[2]);
+    if (n > 1) { l.forEach(i => { const v = beds[i].querySelector('.veg'); v?.classList.remove('hop'); void v?.offsetWidth; v?.classList.add('hop'); }); flyText(x, y, '+' + S.line + C); flyCoins(x, y, S.line); beep(880 + n * 30, .12); await wait(fast ? 40 : 130); continue; } // дальше не поют, а то долго
+    await cheer(l, l.length < 5 ? t.bingo3 : t.bingoWord, n > 0); perkHop('line'); flyText(x, y, '+' + S.line + C, true); flyCoins(x, y, S.line); beep(880, .2); await wait(fast ? 60 : n ? 120 : 420); }
+  await Promise.all(flying); if (r.v.length) have(before + r.sum - 20 * r.sold.length); gotFrom = null; $('go').classList.add('won'); setTimeout(() => $('go').classList.remove('won'), 700);
   if (r.tix) { const b = $('rent').getBoundingClientRect(), q = $('tix').getBoundingClientRect(); flyTicket(b.right + 105, q.top + q.height / 2); beep(980, .25); }
   if (r.task) { const b = $('quest').getBoundingClientRect(); flyTicket(b.left - 95, b.top + b.height / 2); beep(980, .3); $('quest').classList.add('yay'); setTimeout(() => $('quest').classList.remove('yay'), 900); await wait(fast ? 200 : 800); quest(); }
   if (r.ring) { flyText(...mid(S.hid), t.ringFound, true); beep(980, .4); await wait(900); }
   if (r.friend) { beep(520, .15); setTimeout(() => beep(780, .3), 130); quest(); await friend(S.guest); }
   for (const k of r.pals) { track('friend-' + PALS[k]); await wait(200); await cheer(r.rows[k], t.join); await meet(k); }
+  if (cb) { track('zoo-join-' + cb.k + cb.h); if (!LV.daily) post('zoo', { k: cb.k, h: cb.h }); await wait(200); await cheer(cb.c, t.zoo.yell[cb.c.length]); if (cb.h < 2) await meetZ(cb.k); palGrid(); const b = palEl(cb.k)?.getBoundingClientRect(); if (b && cb.h > 1) { flyText(b.left + b.width / 2, b.top + 10, '♥'); beep(780, .25); palEl(cb.k).firstElementChild.animate([{ transform: 'none' }, { transform: 'translateY(-14px) scale(1.15)' }, { transform: 'none' }], { duration: 380, iterations: 2 }); await wait(fast ? 150 : 600); } }
   for (const [i, z] of [...r.chew, ...r.kill]) {
     const a = mid(i), b = mid(z), W = beds[z].querySelector('.veg'), dx = a[0] - b[0], dy = a[1] - b[1]; if (!W) continue;
     track('weed-eat'); W.style.zIndex = 5; beep(180, .2, 'square');
     await W.animate([{ transform: 'none' }, { transform: `translate(${dx * .5}px,${dy * .5}px) rotate(20deg)` }, { transform: `translate(${dx}px,${dy}px) scale(0)` }], { duration: 480, easing: 'ease-in' }).finished;
     beds[z].innerHTML = ''; flyText(...a, t.yum);
   }
-  for (const i of r.sold) { const W = beds[i].querySelector('.veg'); if (!W) continue; beep(880, .25); flyText(...mid(i), '+20' + C, true); await W.animate([{ transform: 'none' }, { transform: 'translateY(-160px) scale(.4)', opacity: 0 }], { duration: fast ? 120 : 500 }).finished; W.remove(); }
+  if (r.vis) await visit(r.vis); await friends(r);
+  for (const i of r.sold) { const W = beds[i].querySelector('.veg'); if (!W) continue; beep(880, .25); flyText(...mid(i), '+20' + C, true); flyCoins(...mid(i), 20); await W.animate([{ transform: 'none' }, { transform: 'translateY(-160px) scale(.4)', opacity: 0 }], { duration: fast ? 120 : 500 }).finished; W.remove(); }
   for (const [i, k] of [...r.turn.map(e => [e[1], e[2]]), ...r.born]) { const b = beds[i]; b.querySelector('.veg')?.remove(); b.querySelector('.fuse')?.remove(); b.insertAdjacentHTML('beforeend', veg(k, 'hop pop')); new Image().src = `img/d_${k}.webp`; flyText(...mid(i), t.becomes(name(k)), true); beep(560, .2); await wait(fast ? 200 : 900); }
   await wait(450); if (S.lateNow) await kingLate();
   busy = false; next();
@@ -254,12 +320,15 @@ function friend(k) { return new Promise(ok => { post('friend', { k }); openOv(`<
 function meet(k) { return new Promise(ok => { const h = S.pals[k], p = t.pals[PALS[k]]; beep(520, .15); setTimeout(() => beep(780, .3), 130);
   openOv(`${pic(PALS[k], 'hero pop')}<h2>${t.lives(p[0], h)} ${h > 1 ? `<span class="hr">${'♥'.repeat(h)}</span>` : ''}</h2><p>${quote(p[2][h - 1])}<br>${fx(p[1](h))}</p><div class="row"><button class="go" id="ok">${t.next}</button></div>`);
   on('ok', () => { closeOv(); ok(); }); }); }
+function meetZ(k) { return new Promise(ok => { const z = t.zoo[k]; beep(520, .15); setTimeout(() => beep(780, .3), 130);
+  openOv(`${pic('z_' + k, 'hero pop')}<h2>${t.lives(z[0], 1)}</h2><p>${fx(z[1])}<br>${fx(t.zoo.more(z[3], odds(1) * 100, gate(S, k)))}</p><div class="row"><button class="go" id="ok">${t.next}</button></div>`);
+  on('ok', () => { closeOv(); ok(); }); }); }
 function showPick() {
   if (S.day && noPick(S)) { skipPick(S); return void newDay(); }
   hud(0); const left = payDay(S) - S.day, miss = need(S) - S.coins, first = !S.day;
   openOv(`<h2>${first ? t.first : t.ask}</h2><p>${first ? t.firstP : LV.daily ? t.daily.pick(left) : fx(miss > 0 ? t.miss(miss, left) : t.enough)}</p>
   <div class="cards">${S.offer.map(k => { const have = S.bag.filter(c => c.k === k).length, nw = k === S.hot && !have; return `<button class="card fr fveg${VEG[k].r} ${nw ? 'newv' : ''}" data-k="${k}"><span class="pc">${veg(k)}</span><b>${name(k)}</b><div class="tx"><span>${fx(text(k))}</span><i>${quote(t.veg[k][2])}</i></div><small ${nw ? 'class="nw"' : ''}>${nw ? t.isnew : t.have(have)}</small></button>`; }).join('')}</div>
-  <div class="row" ${first || easy() ? 'hidden' : ''}><button id="rr" ${S.tix < 1 ? 'disabled' : ''}>${fx(t.reroll)}</button><button id="no">${fx(t.nobody)}</button><button id="see">${t.see}</button></div>`);
+  <div class="row" ${first || easy() ? 'hidden' : ''}><button id="rr" ${S.tix < 1 ? 'disabled' : ''}>${fx(t.reroll)}</button><button id="no">${fx(skipT(S) ? t.nobody : t.nobody0)}</button><button id="see">${t.see}</button></div>`);
   document.querySelectorAll('.card').forEach(b => b.onclick = () => { const k = b.dataset.k; if (first) { track('start'); track('run-' + Math.min(10, META.done + 1)); track('first-' + k); } if (VEG[k].lock) track('take-' + k); beep(600); if (full(S)) return showRoom(k); pick(S, k); newDay(); });
   on('rr', () => { S.tix--; S.offer = offer(S); save(); showPick(); }); on('no', () => { pick(S, null); newDay(); }); on('see', () => showBag(showPick));
 }
@@ -276,22 +345,23 @@ function showRoom(k) {
   document.querySelectorAll('.mini button').forEach(b => b.onclick = () => { track('replace'); pick(S, k, b.dataset.k); newDay(); });
 }
 // Экран оплаты рисует внешняя игра: большой Король поверх поля
-function showRent() { if (LV.daily) return post('score', { v: S.total, best: S.best, bag: [...new Set(S.bag.map(c => c.k))] }); post('rent', { have: S.coins, need: need(S), stage: S.tour || S.end ? S.stage + 1 : 0, early: early(S), zoo: Object.values(S.pals).filter(Boolean).length, crow: !S.tour && crowAt(S.rent + 1), pals: Object.entries(S.pals).filter(p => p[1]).map(p => t.pals[PALS[p[0]]][0]) }); }
+function showRent() { if (LV.daily) return post('score', { v: S.total, best: S.best, bag: [...new Set(S.bag.map(c => c.k))] }); post('rent', { have: S.coins, need: need(S), stage: S.stage + 1, n: rents(S), wide: wider(S) ? S.lock.length : 0, next: early(S) && !S.end ? S.goals[S.stage + 1] ?? RENT[S.rent] : 0, early: early(S), zoo: Object.values(S.pals).filter(Boolean).length + Object.keys(S.zoo || {}).length, crow: !S.tour && !early(S) && crowAt(S.rent + 1), pals: [...Object.entries(S.pals).filter(p => p[1]).map(p => t.pals[PALS[p[0]]][0]), ...Object.keys(S.zoo || {}).map(k => t.zoo[k][0])] }); }
+const spent = () => document.querySelector('.wallet')?.classList.add('spent'); // счётчик вздрагивает, когда билеты ушли
 function showShop() {
   hud(0);
-  openOv(`<img class="bdg" src="img/badger.webp" alt=""><h2>${t.shop}</h2><p>${fx(TOSHOP && S.tour && S.stage < 2 ? t.tour.shop(S.tix) : t.shopP(S.tix))}</p><div class="cards">${S.shop.map((it, i) => { const [n, d] = it.g === 'land' && it.id !== 'gold' ? [t.land[it.id === 'pond' ? 'water' : it.id][0], t.land[it.id === 'pond' ? 'water' : it.id][1]] : t.item[it.id]({ feed: name(it.k || 'carrot'), line: S.line, swap: S.swaps }[it.id]), low = !S.taken && !it.sold && it.cost > S.tix; return `<button class="card fr fperk${it.cost < 4 ? 1 : it.cost < 5 ? 2 : 3} gr-${it.g} ${it.sold ? 'got' : ''}" data-i="${i}" ${it.sold || low || S.taken ? 'disabled' : ''}><em>${t.groups[it.g]}</em><span class="pc ${it.g === 'land' ? 'two' : ''}">${pic(it.img)}${it.g === 'land' ? plan(it.n) : ''}</span><b ${n.length > 19 ? 'class="lg"' : ''}>${n}</b><div class="tx"><span>${fx(d)}</span></div><span class="c ${low ? 'no' : it.sold ? 'ok1' : ''}">${it.sold ? t.sold : fx(t.price(it.cost))}${low ? `<small>${fx(t.lack(it.cost - S.tix))}</small>` : ''}</span></button>`; }).join('')}</div><div class="row" ${S.taken ? 'style="visibility:hidden"' : ''}><button id="rr" ${S.tix < 1 || S.taken ? 'disabled' : ''}>${fx(t.restock)}</button><button class="go" id="ok" ${S.taken ? 'disabled' : ''}>${t.farm}</button></div>`); if (MODE === 'shop') $('ok').textContent = t.yard;
-  on('rr', () => { S.tix--; S.shop = shopItems(S); save(); showShop(); });
+  openOv(`<div class="wallet" aria-label="${t.wallet}"><span>${t.wallet}</span><b>${S.tix}</b>${T}</div><img class="bdg" src="img/badger.webp" alt=""><h2>${t.shop}</h2><p>${fx(TOSHOP && S.tour && S.stage < 2 ? t.tour.shop(S.tix) : t.shopP(S.tix))}</p><div class="cards">${S.shop.map((it, i) => { const [n, d] = it.g === 'land' && it.id !== 'gold' ? [t.land[it.id === 'pond' ? 'water' : it.id][0], t.land[it.id === 'pond' ? 'water' : it.id][1]] : t.item[it.id](it.id === 'feed' ? name(it.k || 'carrot') : it.lv), low = !S.taken && !it.sold && it.cost > S.tix; return `<button class="card fr fperk${it.cost < 4 ? 1 : it.cost < 5 ? 2 : 3} gr-${it.g} ${it.sold ? 'got' : ''}" data-i="${i}" ${it.sold || low || S.taken ? 'disabled' : ''}><em>${t.groups[it.g]}</em><span class="pc ${it.g === 'land' ? 'two' : ''}">${pic(it.img)}${it.g === 'land' ? plan(it.n) : ''}</span><b ${n.length > 19 ? 'class="lg"' : ''}>${n}</b><div class="tx"><span>${fx(d)}</span></div><span class="c ${low ? 'no' : it.sold ? 'ok1' : ''}">${it.sold ? t.sold : fx(t.price(it.cost))}${low ? `<small>${fx(t.lack(it.cost - S.tix))}</small>` : ''}</span></button>`; }).join('')}</div><div class="row" ${S.taken ? 'style="visibility:hidden"' : ''}><button id="rr" ${S.tix < 1 || S.taken ? 'disabled' : ''}>${fx(t.restock)}</button><button class="go" id="ok" ${S.taken ? 'disabled' : ''}>${t.farm}</button></div>`); if (MODE === 'shop') $('ok').textContent = t.yard;
+  on('rr', () => { S.tix--; S.shop = shopItems(S); save(); showShop(); spent(); });
   document.querySelectorAll('.card').forEach(b => b.onclick = () => { const it = S.shop[b.dataset.i];
     if (it.id === 'spade') return showBag(showShop, k => { buy(S, it); S.taken = 1; track('buy-spade'); S.bag.splice(S.bag.findIndex(c => c.k === k), 1); save(); showShop(); });
-    buy(S, it); S.taken = 1; track('buy-' + it.id); beep(660); setTimeout(() => beep(990, .15), 110); save(); showShop(); });
+    buy(S, it); S.taken = 1; track('buy-' + it.id); beep(660); setTimeout(() => beep(990, .15), 110); save(); showShop(); spent(); });
   // Берут одно: купленная карточка подсвечивается, и лавка закрывается сама
   const leave = () => { S.shop = null; S.taken = 0; if (TOSHOP) { const f = TOSHOP; TOSHOP = null; closeOv(); return f(); } if (MODE === 'shop') return post('closed', { s: pack() }); newDay(); };
   on('ok', leave); if (S.taken) setTimeout(leave, 1300);
 }
-// Не хватило: репетиция, уровень начнётся заново
+// Не хватило: честный проигрыш, вернуться можно к последней оплате
 function showEnd() {
   const miss = need(S) - S.coins, why = miss > 0 ? fx(t.lack2(miss)) : S.must && S.guest && !S.friend ? t.lackGuest(name(S.guest)) : t.lackTw[S.twist] || '';
-  post('late', { n: S.stage, days: S.day, h: t.reh, why, v: [...new Set(S.bag.map(c => c.k))].filter(k => WALK.has(k) || NEW.has(k)).slice(0, 3) });
+  post('late', { n: S.stage, of: rents(S), days: S.day, h: miss > 0 ? t.lost : t.lost2, why, have: S.coins, need: need(S), best: S.best, v: [...new Set(S.bag.map(c => c.k))].filter(k => WALK.has(k) || NEW.has(k)).slice(0, 3) });
 }
 
 addEventListener('pointerdown', () => fast = true); addEventListener('pointerup', () => post('tap'));
@@ -304,7 +374,7 @@ addEventListener('pointermove', e => {
   if (!drag.on) { if (Math.hypot(e.clientX - drag.x, e.clientY - drag.y) < 8 || !cardAt(drag.i)) return; if (!S.left) { info2(t.nomove(S.swaps)); drag = null; return; } drag.on = true; sel = -1; $('tip').hidden = true; beds.forEach(b => b.classList.remove('to')); $('ghost').innerHTML = plain(cardAt(drag.i).k); beep(700, .08); $('ghost').style.display = 'block'; }
   $('ghost').style.left = e.clientX + 'px'; $('ghost').style.top = e.clientY + 'px';
   const z = at(e); if (z === drag.to) return; drag.to = z;
-  const r = z >= 0 && z !== drag.i ? drawField(swapped(S, drag.i, z)) : drawField(); $('go').innerHTML = fx(t.go(r.sum)); document.querySelectorAll('.hm').forEach(b => b.classList.toggle('over', +b.dataset.i === z)); if (z >= 0 && z < SIZE) beds[z].classList.add('over');
+  const r = z >= 0 && z !== drag.i ? drawField(swapped(S, drag.i, z)) : drawField(); document.querySelectorAll('.hm').forEach(b => b.classList.toggle('over', +b.dataset.i === z)); if (z >= 0 && z < SIZE) beds[z].classList.add('over');
 });
 const info2 = x => $('info').innerHTML = `<p>${fx(x)}</p>`;
 function drop(e) {
@@ -324,7 +394,7 @@ on('undo', () => { if (!undo || busy) return; S.board = undo; S.bag.forEach(c =>
 on('go', collect); on('bag', () => { if (!busy) showBag(closeOv); });
 on('rule', showRules);
 function showRules() { if (busy) return; const list = Object.keys(VEG).filter(k => S.pool?.includes(k) || S.bag.some(c => c.k === k));
-  const own = owned(count(S)); openOv(`<h2>${t.rules}</h2>${HELP()}<div class="mini">${own.length ? `<h3>${t.own.h}</h3>${own.map(([id, img, n, x]) => `<div class="box pkb">${pic(img)}<span><b>${x[0]}</b><br>${fx(x[1])}</span></div>`).join('')}<h3>${t.own.veg}</h3>` : ''}${list.map(k => `<div class="box">${veg(k)}<span><b>${name(k)}</b><br>${fx(text(k))}</span></div>`).join('')}</div><div class="row"><button class="go" id="ok">${t.back}</button></div>`);
+  const own = owned(count(S)); openOv(`<h2>${t.rules}</h2>${HELP()}<div class="mini">${own.length ? `<h3>${t.own.h}</h3>${own.map(([id, img, n, x]) => `<div class="box pkb">${pic(img)}<span><b>${x[0]}</b><br>${fx(x[1])}</span></div>`).join('')}<h3>${t.own.veg}</h3>` : ''}${list.map(k => `<div class="box">${veg(k)}<span><b>${name(k)}</b><br>${fx(text(k))}</span></div>`).join('')}${S.tour ? '' : `<h3>${t.zoo.all}</h3>` + ZOO.map(k => `<div class="box pkb">${pic('z_' + k)}<span><b>${t.zoo[k][0]}</b><br>${fx(t.zoo[k][1])}</span></div>`).join('')}</div><div class="row"><button class="go" id="ok">${t.back}</button></div>`);
   on('ok', closeOv); }
 on('snd', () => { sound = !sound; META.sound = sound; keep(); post('sound', { v: sound }); $('snd').textContent = t.snd(sound); });
 function flip() { META.lang = META.lang === 'en' ? 'ru' : 'en'; t = TXT[META.lang]; document.documentElement.lang = META.lang; keep(); }
@@ -374,17 +444,19 @@ addEventListener('message', e => {
   const m = e.data; if (e.source !== parent || !m) return;
   if (m.farm === 'start') {
     if (m.lang && m.lang !== META.lang) flip(); if (m.sound !== undefined) { sound = META.sound = m.sound; $('snd').textContent = t.snd(sound); }
-    LV = m.L; LI = m.i; LN = m.total; LJ = m.j; LK = m.k; LR = m.rn; NEWR = m.first; WED = m.wed !== false; document.body.dataset.r = LV.ranch || 'home'; LOOK = m.look; CLARA = m.clara || ''; MODE = m.mode || ''; closeOv(); sel = -1; undo = null; busy = false; perkWas = null;
+    LV = m.L; LI = m.i; LN = m.total; LJ = m.j; LK = m.k; LR = m.rn; NEWR = m.first; WED = m.wed !== false; document.body.dataset.r = LV.ranch || 'home'; LOOK = m.look; CLARA = m.clara || ''; MODE = m.mode || ''; closeOv(); sel = -1; undo = null; busy = false; perkWas = null; $('guestz')?.remove();
     if (m.s) { S = m.s.S; S.board = m.s.at.map(i => i < 0 ? null : S.bag[i]); } else S = newGame(), S.bag = [];
-    S.known = m.known || S.known || []; reseed(0); if (m.tix !== undefined) S.tix = m.tix; if (m.share) { S.swaps = Math.max(S.swaps, m.share.swaps); S.line = Math.max(S.line, m.share.line); S.perks = { ...m.share.perks, ...S.perks }; } RENT.length = 0; for (let q = 0; q <= m.total; q++) RENT.push(LV.rent);
+    S.known = m.known || S.known || []; S.zoo = m.L.daily ? { ...S.zoo } : { ...S.zoo, ...m.zoo }; S.lv = m.L.daily ? 99 : m.lv || m.i + 1; S.lvN = m.lvN || m.total; reseed(0); if (m.tix !== undefined) S.tix = m.tix; if (m.share) { S.swaps = Math.max(S.swaps, m.share.swaps); S.line = Math.max(S.line, m.share.line); for (const k in m.share.perks) S.perks[k] = Math.max(+m.share.perks[k], +S.perks[k] || 0); } RENT.length = 0; for (let q = 0; q <= m.total; q++) RENT.push(LV.rent);
     const first = !m.s; snap();
     if (MODE === 'shop') { drawField(); hud(0); return showShop(); }
+    if (m.resume) { DAYS = LV.days; if (!S.end && !LV.daily) { if (!S.tour) S.day = S.stage * DAYS; if (LV.goals?.length === S.goals.length) S.goals = [...LV.goals]; } // срок могли поменять, пока игрок отдыхал
+    preload(); snap(); drawField(S.board, new Set([...Array(SIZE).keys()])); hud(0); return void new Promise(ok => { TOSHOP = ok; showShop(); }).then(showPick); }
     level(S, LV, LJ, first); preload(); snap();
     if (first && S.tour) return void teach();
     if (S.shop && !first) { drawField(S.board, new Set([...Array(SIZE).keys()])); hud(0); return showShop(); }
     newDay();
   }
-  if (m.farm === 'pay' && early(S)) { payMid(S); beep(200, .3, 'square'); drawField(); hud(0); return void new Promise(ok => { TOSHOP = ok; showShop(); }).then(showPick); }
+  if (m.farm === 'pay' && early(S)) { payMid(S); if (!S.end) post('paid', { s: pack() }); beep(200, .3, 'square'); drawField(); hud(0); return void new Promise(ok => { TOSHOP = ok; showShop(); }).then(showPick); }
   if (m.farm === 'pay') { payRent(S); post('done', { s: pack() }); }
   if (m.farm === 'skip') { // для проверки: дни доигрывает бот, аренда закрывается сама
     fast = true; TOSHOP = null;

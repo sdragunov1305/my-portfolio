@@ -8,7 +8,7 @@ function botMove(S, tries) {
   for (let q = 0; q < tries; q++) { const a = pick(own), b = rnd(25); if (a === b || a === undefined || S.block.includes(b)) continue; const v = FARM.count(S, FARM.swapped(S, a, b), false).sum; if (v > top) { top = v; best = [a, b]; } }
   if (best) FARM.swap(S, ...best);
 }
-function botShop(S) { if (!S.shop) return; const it = pick(S.shop.filter(x => x.cost <= S.tix && x.id !== 'spade')); if (it) FARM.buy(S, it); S.shop = null; }
+function botShop(S) { if (!S.shop) return; const o = S.shop.filter(x => x.cost <= S.tix && x.id !== 'spade'), it = (Math.random() < .75 && o.find(x => x.g === 'perk')) || pick(o); if (it) FARM.buy(S, it); S.shop = null; }
 function botDays(S, L, from, to) {
   for (let d = from; d <= to; d++) {
     S.day = d; FARM.tour(S); FARM.deal(S); for (let m = 0; m < S.swaps; m++) botMove(S, 26);
@@ -18,13 +18,16 @@ function botDays(S, L, from, to) {
 }
 // Промежуточная аренда первого уровня
 function botMid(S, g) { S.goals[S.stage] = g; S.coins = Math.max(S.coins, g); FARM.payMid(S); botShop(S); FARM.skipPick(S); }
+// Чем дальше уровень, тем больше дней на каждую аренду: от 5 до 9
+const dayN = (i, total) => 5 + Math.round(4 * i / Math.max(3, total - 1));
+const rentsOf = L => L.long ? 3 : L.rents || 1, stepOf = L => L.long ? FARM.STAGE : L.days; // сколько раз приходит Король и через сколько дней
 const i0 = L => !L.long; // первый уровень ранчо: троих выбирает игрок
 const order = levels => Object.keys(RANCH).flatMap(r => levels.map((l, i) => i).filter(i => levels[i].ranch === r)); // в каком порядке проходят
 const idx = (levels, i) => levels.slice(0, i).filter(l => l.ranch === levels[i].ranch).length, inRanch = (levels, r) => levels.filter(l => l.ranch === r).length;
 function botLevel(S, L, i, first) {
   FARM.level(S, first && i0(L) ? { ...L, start: [...RANCH[L.ranch].first.slice(0, 3), ...L.start] } : L, i, first); botShop(S);
-  if (!L.long) return botDays(S, L, 1, L.days);
-  for (let k = 0; k < 3; k++) { botDays(S, L, k * FARM.STAGE + 1, (k + 1) * FARM.STAGE); if (k < 2) botMid(S, L.goals[k]); }
+  const n = rentsOf(L), d = stepOf(L);
+  for (let k = 0; k < n; k++) { botDays(S, L, k * d + 1, (k + 1) * d); if (k < n - 1) botMid(S, L.goals?.[k] || 1); }
 }
 function botPay(S, L) { FARM.RENT.length = 0; for (let q = 0; q < 60; q++) FARM.RENT.push(L.rent); S.coins = Math.max(S.coins, L.rent); FARM.payRent(S); }
 const farmNew = () => { const S = FARM.newGame(); S.bag = []; return S; };
@@ -35,16 +38,15 @@ let runId = 0;
 async function campaign(levels, { all = false, only = -1, N = 24, step } = {}) {
   const id = ++runId, farms = {}, pass = [];
   let last = null; for (const i of order(levels)) {
-    const L = levels[i], j = idx(levels, i), T = farms[L.ranch] ||= [...Array(N)].map((_, q) => { const S = farmNew(), P = last?.[q]; if (P) { S.swaps = P.swaps; S.line = P.line; S.perks = { ...P.perks }; S.tix = P.tix; } return S; }); last = T; if (!L.rent) L.rent = 1; FARM.RENT.length = 0; for (let q = 0; q < 60; q++) FARM.RENT.push(1);
-    if (L.long) { // три этапа: первые две аренды мягче, чтобы научиться
-      const fresh = all || only === i || !L.goals[0]; T.forEach(S => FARM.level(S, L, j, !j));
-      for (let k = 0; k < 3; k++) { T.forEach(S => botDays(S, L, k * FARM.STAGE + 1, (k + 1) * FARM.STAGE)); if (k > 1) break;
-        if (fresh) { const c = T.map(S => S.coins).sort((a, b) => a - b); L.goals[k] = Math.max(5, Math.floor(c[Math.floor(N * .15)] * [.65, .75][k] / 5) * 5); } T.forEach(S => botMid(S, L.goals[k])); await new Promise(r => setTimeout(r)); if (id !== runId) return null; }
-    } else for (const S of T) botLevel(S, L, j, !j);
-    await new Promise(r => setTimeout(r)); if (id !== runId) return null;
-    const c = T.map(S => S.coins).sort((a, b) => a - b);
-    if (all || only === i || L.rent <= 1) { const x = c[Math.floor(N * .12)] * (L.long ? .85 : .92); L.rent = Math.max(2, x < 40 ? Math.floor(x) : Math.floor(x / 5) * 5); }
-    pass[i] = Math.round(100 * c.filter(x => x >= L.rent).length / N); T.forEach(S => botPay(S, L)); step?.(i, pass);
+    const L = levels[i], j = idx(levels, i), T = farms[L.ranch] ||= [...Array(N)].map((_, q) => { const S = farmNew(), P = last?.[q]; if (P) { S.swaps = P.swaps; S.line = P.line; S.perks = { ...P.perks }; S.tix = P.tix; S.zoo = { ...P.zoo }; } return S; }); last = T; if (!L.rent) L.rent = 1; FARM.RENT.length = 0; for (let q = 0; q < 60; q++) FARM.RENT.push(1);
+    // Чем дальше уровень и чем позже аренда, тем ближе она к тому, что реально собирает новичок
+    const n = rentsOf(L), d = stepOf(L), far = levels.length > 1 ? i / (levels.length - 1) : 0, fit = all || only === i || L.rent <= 1 || (L.goals || []).length !== n - 1 || L.goals.some(g => !g), at = (c, q, m) => { const x = c[Math.floor(N * q)] * m; return Math.max(2, x < 40 ? Math.floor(x) : Math.floor(x / 5) * 5); };
+    if (fit) L.goals = Array(n - 1).fill(1); T.forEach(S => { S.lv = i + 1; S.lvN = levels.length; }); T.forEach(S => FARM.level(S, j || L.long ? L : { ...L, start: [...RANCH[L.ranch].first.slice(0, 3), ...L.start] }, j, !j)); T.forEach(S => { S.lv = i + 1; S.lvN = levels.length; botShop(S); }); let ok = T.map(() => 1);
+    for (let k = 0; k < n; k++) {
+      T.forEach(S => botDays(S, L, k * d + 1, (k + 1) * d)); const c = T.map(S => S.coins).sort((a, b) => a - b), end = k === n - 1; let g = L.long ? at(c, .15, [.65, .75, .85][k]) : at(c, .1 + .22 * far, .7 - .3 * far + .14 * (k + 1) / n);
+      if (fit) { const was = k && !L.long ? Math.ceil(L.goals[k - 1] * 1.07 / 5) * 5 : 0; g = Math.max(g, was); if (end) L.rent = g; else L.goals[k] = g; } const need = end ? L.rent : L.goals[k]; T.forEach((S, q) => { if (S.coins < need) ok[q] = 0; if (!end) botMid(S, need); }); await new Promise(r => setTimeout(r)); if (id !== runId) return null;
+    }
+    pass[i] = Math.round(100 * ok.filter(Boolean).length / N); T.forEach(S => botPay(S, L)); step?.(i, pass);
   }
   return pass;
 }
@@ -69,7 +71,7 @@ function trio(L, own, levels, p, skip = []) {
 function norm(L, i, used, total) {
   const kinds = a => (Array.isArray(a) ? a : []).filter(k => VEG[k]), int = (v, a, b, d) => Number.isFinite(+v) && v !== '' && v != null ? Math.max(a, Math.min(b, Math.round(+v))) : d;
   const p = total > 1 ? i / (total - 1) : 0, o = { v: 6, id: L.id || 'l' + Math.random().toString(36).slice(2, 8), name: String(L.name || 'Уровень').slice(0, 60), story: String(L.story || '').slice(0, 400) };
-  o.long = !i && L.long !== false; o.goals = o.long ? [0, 1].map(k => int(L.goals?.[k], 0, 99999, 0)) : undefined; o.days = o.long ? 15 : int(L.days, 2, 8, 4); o.twist = TWISTS[L.twist] ? L.twist : 'none'; o.cutIn = CUTS[L.cutIn] ? L.cutIn : ''; o.cutOut = CUTS[L.cutOut] ? L.cutOut : '';
+  o.long = !i && L.long !== false; o.rents = o.long ? 3 : int(L.rents, 1, 9, total > 3 && i === total - 1 ? 6 : 3 + Math.floor(i / 4)); o.goals = Array(o.rents - 1).fill(0).map((_, k) => int(L.goals?.[k], 0, 99999, 0)); o.days = o.long ? 15 : int(L.days, 2, 12, dayN(i, total)); o.twist = TWISTS[L.twist] ? L.twist : 'none'; o.cutIn = CUTS[L.cutIn] ? L.cutIn : ''; o.cutOut = CUTS[L.cutOut] ? L.cutOut : '';
   o.start = kinds(L.start).slice(0, 8); if (!i && !o.start.length) o.start = ['carrot']; o.fresh = VEG[L.fresh] ? L.fresh : ''; o.size = [9, 15, 25].includes(+L.size) ? +L.size : i ? 25 : 9;
   o.ranch = i && RANCH[L.ranch] ? L.ranch : 'home'; o.offer = [...new Set(kinds(L.offer))]; for (const k of poolAt(o.ranch, 1)) if (o.offer.length < 3 && !o.offer.includes(k)) o.offer.push(k);
   if (o.twist === 'quiet' && !o.start.includes('mushroom')) o.start.push('mushroom');

@@ -168,5 +168,14 @@ details{margin-top:20px}summary{cursor:pointer;font-weight:700;padding:8px 0}#io
 /* Мелкие места лежат поверх большого, поле нажатия у них шире картинки */
 #stage .ob.sm{z-index:2}.ob.sm::before{content:"";position:absolute;inset:-14px -12px -10px}#stage .ob[data-o=forest2]::before{inset:-34px -40px 6px -22px}#stage .ob[data-o=forest1]::before{inset:4px -26px -16px}#stage .ob[data-o=forest0]::before{inset:-18px -26px -18px}
 #stage .ob.sm.now{z-index:3}
+.anew{margin-left:14px;vertical-align:middle}
+.perk1{height:106px;padding:6px 12px;margin-bottom:8px;gap:11px;font-size:15.5px}.perk1>img{width:62px;height:62px}.perk1 b{font-size:18px}.perk1 u{font-size:13px;margin-top:2px}
+
+.zoo.z4 span{height:112px}.zoo.z6 span{height:70px}.zoo.z4 small,.zoo.z6 small{font-size:15px;line-height:1.05;text-align:center}.zoo.z6 small{min-height:32px}.zoo.z4 u,.zoo.z6 u{font-size:20px;line-height:1}.zoo.z6{padding:2px}.zoo.z6 b{line-height:1}.gs.g6{gap:4px 8px}
+.rent.lost .paper h2{color:#b3261e}.lbar{display:block;position:relative;height:34px;margin:2px 0 12px;background:#dcc194;border:3px solid #2e1710;border-radius:16px;overflow:hidden}.lbar i{position:absolute;inset:0 auto 0 0;background:#e2564a}.lbar b{position:relative;display:block;text-align:center;line-height:28px;font-size:20px}.plea{display:flex;align-items:center;gap:12px;padding:8px 14px;background:#fff;border:3px solid #2e1710;border-radius:16px;text-align:left}.plea img{width:58px;height:58px;object-fit:contain;flex:none}.rent.lost>img{animation:kshake .5s}@keyframes kshake{25%{transform:translateX(-10px) rotate(-2deg)}75%{transform:translateX(10px) rotate(2deg)}}
+.plea .fig{position:relative;flex:none}
+.plea{margin:0 0 18px;font-size:20px;line-height:1.2}.rent.lost{box-shadow:0 0 0 100vmax #2e1710cc}.rent.lost .big{font-size:24px;padding-left:22px;padding-right:22px}.rent.lost .bk{font-size:17px}
+.rent.lost .paper{width:640px}.rent.lost .bk{margin-left:10px;padding:8px 12px}
+.zoo.z4 span{height:190px}.zoo.z4 b{font-size:22px}.zoo.z4 small{font-size:18px}
 #dev [data-a=skip]{display:none!important}
 .thp{position:absolute;left:50%;top:216px;translate:-50% 0;width:620px;z-index:3;text-align:center}.thp h2{font-size:38px;margin:4px 0 8px}.thp p{font-size:23px;margin:0 0 12px}.thp .row{justify-content:center}
