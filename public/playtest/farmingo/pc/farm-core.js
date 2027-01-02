@@ -1,7 +1,8 @@
 // Те же правила для редактора и бота (собрано из farm-rules.js)
 const FARM = (() => { const module = { exports: {} };
 // Правила прототипа. Без экрана: этот же файл гоняют боты.
-const N = 5, SIZE = 25; let DAYS = 3; const FLY = 3; // столько навсегда прибавляет Мухоловке каждая муха
+const N = 5, SIZE = 25; let DAYS = 3; const BITE = 4, biteIn = c => BITE - 1 - c.age % BITE; 
+const FLY = 3, FLYPAY = 30; // столько навсегда прибавляет Мухоловке каждая муха
 const RENT = [15];
 const OPEN = { 9: [6, 7, 8, 11, 12, 13, 16, 17, 18], 15: [5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19] }; // какие грядки открыты, остальные под замком
 const corners = S => { const o = [...Array(SIZE).keys()].filter(i => !S.lock?.includes(i)); const c = f => o.reduce((a, b) => f(b) > f(a) ? b : a); return [c(i => -i), c(i => i % 5 * 9 - i), c(i => i - i % 5 * 9), c(i => i)]; };
@@ -174,7 +175,7 @@ function count(S, B = S.board, why = true) {
     if (t !== undefined) { gone.add(t); chew.push([i, t]); w[t].push(['', 'eaten']); }
   });
   // Мухоловка: на сладкого соседа прилетает муха, её она и ест. Соседей не трогает
-  const flies = []; B.forEach((c, i) => { if (c?.k !== 'flytrap' || gone.has(i)) return; const t = near[i].find(j => B[j] && SWEET.includes(B[j].k) && !gone.has(j)); if (t !== undefined) { flies.push([i, t]); w[i].push(['', 'fly']); } });
+  const flies = []; B.forEach((c, i) => { if (c?.k !== 'flytrap' || gone.has(i)) return; const t = near[i].find(j => B[j] && SWEET.includes(B[j].k) && !gone.has(j)); if (t !== undefined) { flies.push([i, t]); w[i].push(['+' + FLYPAY + '{c}', 'fly']); } }); const flyPay = FLYPAY * flies.length; // за пойманную муху сразу платят
   // Мухомор: раз в три вечера губит двух самых слабых обычных соседей. Конопля: превращает один цветок рядом
   const kill = [], turn = [], sold = [];
   B.forEach((c, i) => {
@@ -183,13 +184,17 @@ function count(S, B = S.board, why = true) {
     if (c.k === 'cucumber' && c.age >= SELL - 1 && !gone.has(i)) { sold.push(i); gone.add(i); }
   });
   B.forEach((c, i) => { if (c?.k !== 'hemp') return; const t = near[i].find(j => B[j] && FLOWERS.includes(B[j].k) && !gone.has(j) && !safe(j)); if (t !== undefined) { gone.add(t); turn.push([i, t]); w[t].push(['', 'turns']); } });
+  
+  const gulp = []; B.forEach((c, i) => { if (c?.k !== 'beet' || gone.has(i)) return; if (biteIn(c)) { w[i].push(['', 'bite' + biteIn(c)]); return; }
+    const a = near[i].filter(j => B[j] && !gone.has(j) && !safe(j) && !['scarecrow', 'beet'].includes(B[j].k)); if (!a.length) return; let pay = 0; a.forEach(j => { const n = Math.max(15, 3 * v[j]); pay += n; gone.add(j); w[j].push(['', 'gulp']); }); w[i].push(['+' + pay + '{c}', 'bite0']); gulp.push([i, a, pay]); });
+  const gulpN = gulp.reduce((a, g) => a + g[1].length, 0), gulpPay = gulp.reduce((a, g) => a + g[2], 0);
   const vis = visitAt(S, B, v, safe, gone), prey = vis && !vis.no && vis.i >= 0 && ['goat', 'boar', 'fox'].includes(vis.k); if (prey) { gone.add(vis.i); w[vis.i].push(['', 'z_' + vis.k]); }
   const lines = S.tour && S.day < LINE_DAY ? [] : LINES.map(l => S.lock?.length ? l.filter(i => !S.lock.includes(i)) : l).filter(l => l.length > 2 && l.every(i => B[i] && B[i].k !== 'crow'));
   const rows = {};
   if (!S.tour || S.day >= PAL_DAY) for (const k in PALS) { const t = TRIPLES.find(t => t.every(i => is(B[i], k)) && t.some(i => B[i].k === k)); if (t) rows[k] = t; }
   const hv = S.bag.length > cap(S) ? home(S, B).map(c => c.k === 'mushroom' ? HOME_MUSHROOM : 0) : [];
-  const kindsN = perks.kinds ? perks.kinds * new Set(B.filter(c => c && !['crow', 'scarecrow'].includes(c.k)).map(c => c.k)).size : 0, bank = perks.bank ? Math.min(10 * perks.bank, Math.floor(S.coins / 10)) : 0, feast = perks.feast ? 10 * perks.feast * (chew.length + (prey ? 1 : 0)) : 0, extra = kindsN + bank + feast;
-  return { v, w, hv, vis, flies, combo: comboAt(S, B, v), eaten, chew, kill, turn, sold, extra, kindsN, bank, feast, lines, rows, sum: extra + v.reduce((a, b) => a + b, 0) + hv.reduce((a, b) => a + b, 0) + lines.length * S.line };
+  const kindsN = perks.kinds ? perks.kinds * new Set(B.filter(c => c && !['crow', 'scarecrow'].includes(c.k)).map(c => c.k)).size : 0, bank = perks.bank ? Math.min(10 * perks.bank, Math.floor(S.coins / 10)) : 0, feast = perks.feast ? 10 * perks.feast * (chew.length + gulpN + (prey ? 1 : 0)) : 0, extra = kindsN + bank + feast + gulpPay + flyPay;
+  return { v, w, hv, vis, flies, gulp, gulpPay, flyPay, combo: comboAt(S, B, v), eaten, chew, kill, turn, sold, extra, kindsN, bank, feast, lines, rows, sum: extra + v.reduce((a, b) => a + b, 0) + hv.reduce((a, b) => a + b, 0) + lines.length * S.line };
 }
 // Первый уровень: три аренды по пять дней, как этапы в рогаликах. Что нового утром каждого дня
 const STAGE = 5, STAGES = 3;
@@ -234,7 +239,7 @@ function harvest(S) {
   home(S).forEach(c => { if (c.full) c.full--; });
   S.board.forEach(c => { if (!c) return; c.age += RANCH[S.ranch]?.warm && GROW.includes(c.k) ? 2 : 1; if (c.full) c.full--; });
   const out = i => { const n = S.bag.indexOf(S.board[i]); if (n >= 0) S.bag.splice(n, 1); };
-  for (const [i, t] of r.chew) { const c = S.board[i]; c.fat = (c.fat || 0) + 1; c.full = 2; out(t); } for (const [i] of r.flies) if (S.board[i]) S.board[i].fat = (S.board[i].fat || 0) + 1;
+  for (const [i, t] of r.chew) { const c = S.board[i]; c.fat = (c.fat || 0) + 1; c.full = 2; out(t); } for (const g of r.gulp) g[1].forEach(out); for (const [i] of r.flies) if (S.board[i]) S.board[i].fat = (S.board[i].fat || 0) + 1;
   r.kill.forEach(e => out(e[1])); r.sold.forEach(out); r.born = [];
   if (r.vis?.i >= 0 && !r.vis.no) { const { k, i } = r.vis; if (k === 'goat') { out(i); if (!S.land[i]) S.land[i] = 'black'; } if (k === 'boar') { const n = r.dig = Math.max(DIG, 3 * r.v[i]); out(i); S.coins += n; S.total += n; } if (k === 'fox') out(i); if (k === 'snail' && S.bag.includes(S.board[i])) S.board[i].stay = 1; if (k === 'squirrel' && roomy(S)) S.bag.push(card('seed')); } S.vis = null;
   for (const e of r.turn) { const c = S.board[e[1]], ks = [...FLOWERS, 'joker'].filter(k => k !== c.k); e[2] = c.k = ks[rint(ks.length)]; c.age = 0; }

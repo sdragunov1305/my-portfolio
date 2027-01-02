@@ -38,8 +38,8 @@ function drawField(B = S.board, hide = new Set(), r = count(S, B)) {
   const eaten = new Set(r.eaten.map(e => e[1]));
   beds.forEach((b, i) => {
     const c = hide.has(i) ? null : B[i];
-    b.className = 'bed' + ({ black: ' blk', shade: ' shd', hill: ' hil', water: ' wtr' }[S.land?.[i]] || '') + (S.gold.includes(i) ? ' gold' : '') + (S.lock?.includes(i) ? ' lock' : S.block?.includes(i) ? ' block' : '') + (S.twist === 'ring' && !S.found && S.dug.includes(i) ? ' dug' : '') + (S.twist === 'quiet' && [0, 4, 20, 24].includes(i) ? ' cnr' : '') + (i === sel ? ' sel' : sel >= 0 && near[sel]?.includes(i) ? ' near' : '');
-    const ld = S.land?.[i], tag = !c ? '' : c.k === 'amanita' ? (fuse(c) ? t.inDays(fuse(c)) : t.boom) : c.k === 'cucumber' ? (c.age >= SELL - 1 ? t.boom : t.inDays(SELL - 1 - c.age)) : c.k === 'seed' ? t.inDays(Math.max(1, SPROUT - c.age)) : '';
+    b.className = 'bed' + ({ black: ' blk', shade: ' shd', hill: ' hil', water: ' wtr' }[S.land?.[i]] || '') + (S.gold.includes(i) ? ' gold' : '') + (S.lock?.includes(i) ? ' lock' : S.block?.includes(i) ? ' block' : '') + (S.twist === 'ring' && !S.found && S.dug.includes(i) ? ' dug' : '') + (i === sel ? ' sel' : sel >= 0 && near[sel]?.includes(i) ? ' near' : '');
+    const ld = S.land?.[i], tag = !c ? '' : c.k === 'amanita' ? (fuse(c) ? t.inDays(fuse(c)) : t.boom) : c.k === 'beet' ? (biteIn(c) ? t.inDays(biteIn(c)) : t.boom) : c.k === 'cucumber' ? (c.age >= SELL - 1 ? t.boom : t.inDays(SELL - 1 - c.age)) : c.k === 'seed' ? t.inDays(Math.max(1, SPROUT - c.age)) : '';
     b.innerHTML = (ld && !['black', 'shade', 'hill'].includes(ld) ? `<i class="ld" style="background-image:url(img/l_${ld}.svg)"></i>` : '') + (tag ? `<span class="fuse ${tag === t.boom ? 'hot' : ''}">${tag}</span>` : '') + (c ? plain(c.k) + (r.eaten.some(e => e[0] === i) ? '<i class="coin loot"></i>' : c.k === 'mushroom' && !r.v[i] && !eaten.has(i) ? `<span class="loud">${t.noisy}</span>` : '') + (c.k === 'crow' ? '' : `<span class="v ${eaten.has(i) ? 'x' : r.v[i] ? '' : 'z'}">${r.v[i]}</span>`) : S.block?.includes(i) ? '' : S.twist === 'ring' && !S.found && S.dug.includes(i) ? '' : '') + (S.twist === 'ring' && !S.found && !S.dug.includes(i) && !S.block?.includes(i) ? '<span class="seek"><i class="rg"></i></span>' : '');
   });
   if (!hide.size && r.vis && r.vis.i >= 0) beds[r.vis.i].insertAdjacentHTML('beforeend', `<i class="zt ${ZEAT[r.vis.k] ? 'bad' : ''}" style="background-image:url(img/z_${r.vis.k}.webp)"></i>`); if (!hide.size) visBox(r);
@@ -49,9 +49,18 @@ function drawField(B = S.board, hide = new Set(), r = count(S, B)) {
   const theft = ([f, t], cls = '') => { const [x, y] = P(f), dx = P(t)[0] - x, dy = P(t)[1] - y, q = Math.hypot(dx, dy), ux = dx / q, uy = dy / q, X = x + dx - ux * 34, Y = y + dy - uy * 34, a = 17;
     return `<path class="theft ${cls}" fill="none" stroke-linecap="round" stroke-linejoin="round" d="M${x + ux * 38} ${y + uy * 38}L${X} ${Y}M${X - ux * a - uy * a} ${Y - uy * a + ux * a}L${X} ${Y}L${X - ux * a + uy * a} ${Y - uy * a - ux * a}"/>`; };
   $('lines').innerHTML = hide.size ? '' : r.eaten.map(e => theft(e)).join('') + [...r.chew, ...r.kill].map(e => theft(e, 'chew')).join('') + r.turn.map(e => theft(e, 'turn')).join('') + r.lines.map(l => L(l, '#ffe27a')).join('') + Object.entries(r.rows).filter(([k]) => (S.pals[k] || 0) < 3).map(([, t]) => L(t, '#ff7f6b')).join('');
-  if (!hide.size && S.phase === 'day') flyHints(S.board, r);
-  if (!hide.size) beds.forEach((b, i) => b.classList.toggle('cmb', !!r.combo?.c.includes(i)));
+  if (!hide.size && S.phase === 'day') flyHints(S.board, r); beds.forEach((b, i) => { b.classList.toggle('doom', !hide.size && S.phase === 'day' && r.gulp.some(g => g[1].includes(i))); b.classList.toggle('glut', !hide.size && S.phase === 'day' && r.gulp.some(g => g[0] === i)); });
+  if (!hide.size && S.phase === 'day') marks(r);
   return r;
+}
+// Значки у левого края грядки: пасть (съедят), мухомор (отравит), лапка (комбинация зовёт зверя), муха, угол для гриба. Светится только выбранный овощ и его соседи
+let markOf = () => [];
+function marks(r) {
+  const M = beds.map(() => []), put = (i, k) => { if (M[i] && !M[i].includes(k)) M[i].push(k); };
+  r.gulp.forEach(g => g[1].forEach(j => put(j, 'm_bite.svg'))); r.chew.forEach(e => put(e[1], 'm_bite.svg')); r.kill.forEach(e => put(e[1], 'd_amanita.webp')); beds.forEach((b, i) => { if (b.dataset.sw) put(i, 'fly.svg'); });
+  r.combo?.c.forEach(i => put(i, 'm_paw.svg')); if (S.twist === 'quiet') [0, 4, 20, 24].forEach(i => put(i, 'd_mushroom.webp'));
+  M.forEach((a, i) => { if (a.length) beds[i].insertAdjacentHTML('beforeend', `<span class="mk">${a.slice(0, 2).map(f => `<i class="${f[0] === 'd' ? 'dv' : ''}" style="background-image:url(img/${f})"></i>`).join('')}</span>`); });
+  markOf = i => M[i] || [];
 }
 // Все звери сеткой. Нажал: видно, что он даёт или как его позвать
 let palSel = '';
@@ -98,17 +107,24 @@ async function visit(z) {
 // Мухоловка без слов: голодная просит сладкого соседа, сытая показывает, откуда прилетит муха, и сколько уже поймала
 function flyHints(B, r) {
   const s = sel >= 0 ? cardAt(sel)?.k : drag?.on ? at25(S, drag.i)?.k : '', q = s === 'flytrap' ? k => SWEET.includes(k) : SWEET.includes(s) ? k => k === 'flytrap' : null;
-  beds.forEach((b, i) => b.classList.toggle('sweet', !!q && !!B[i] && q(B[i].k)));
+  beds.forEach((b, i) => b.dataset.sw = q && B[i] && q(B[i].k) ? 1 : '');
   B.forEach((c, i) => { if (c?.k !== 'flytrap') return; const f = r.flies.find(e => e[0] === i), add = h => beds[i].insertAdjacentHTML('beforeend', h);
     if (c.fat) add(`<span class="fcount"><i></i>${c.fat}</span>`); if (!f) return add(`<span class="wish"><i style="background-image:url(img/d_${SWEET.find(k => S.bag.some(c => c.k === k)) || 'berry'}.webp)"></i><i class="ff"></i></span>`);
     beds[f[1]].insertAdjacentHTML('beforeend', '<i class="fly1"></i>'); });
+}
+
+async function dinner(i, list, pay) {
+  const V = beds[i].querySelector('.veg'); if (!V) return; const ms = fast ? .35 : 1, [x, y] = mid(i); track('beet-eat'); V.style.zIndex = 9; beds[i].style.zIndex = 20; beep(120, .4, 'sawtooth'); document.querySelectorAll('.doom').forEach(b => { b.classList.remove('doom'); b.querySelector('.mk')?.remove(); });
+  await V.animate([{ transform: 'none' }, { transform: 'scale(1.1,.85)' }, { transform: 'scale(1.55)' }], { duration: 420 * ms, easing: 'ease-out', fill: 'forwards' }).finished;
+  await Promise.all(list.map(async (j, n) => { const W = beds[j].querySelector('.veg'), [a, b] = mid(j); if (!W) return; await wait(n * 130 * ms); beep(260 - n * 14, .12, 'square'); await W.animate([{ transform: 'none' }, { transform: `translate(${(x - a) * .45}px,${(y - b) * .45 - 60}px) rotate(160deg) scale(.9)` }, { transform: `translate(${x - a}px,${y - b - 6}px) rotate(330deg) scale(.1)` }], { duration: 440 * ms, easing: 'ease-in' }).finished; beds[j].innerHTML = ''; V.firstElementChild || V.animate([{ scale: '1 1' }, { scale: '1.08 .93' }, { scale: '1 1' }], { duration: 120 }); }));
+  flyText(x, y - 92, `${t.burp} +${pay}${C}`, true); flyCoins(x, y, pay); beep(95, .35, 'sawtooth'); await V.animate([{ transform: 'scale(1.55)' }, { transform: 'scale(1.75,1.35)' }, { transform: 'scale(1.3,1.5)' }, { transform: 'none' }], { duration: 620 * ms, fill: 'forwards' }).finished; beds[i].style.zIndex = ''; await wait(350 * ms);
 }
 // Муха летит на сладкого соседа, кружит и попадает Мухоловке в рот
 async function catchFly(i, j, n) {
   const V = beds[i].querySelector('.veg'); if (!V) return; const [x, y] = mid(i), [a, b] = mid(j), e = document.createElement('i'), ms = (fast ? .35 : 1) * 1500, P = [[x < innerWidth / 2 ? -360 : 360, -260], [a - x - 50, b - y - 60], [a - x + 34, b - y - 84], [a - x + 20, b - y - 34], [a - x - 34, b - y - 56], [(a - x) * .4, (b - y) * .4 - 70], [0, -12]];
   await wait(n * 160); document.querySelectorAll('.fly1').forEach(q => q.remove()); e.className = 'bug'; e.style.left = x + 'px'; e.style.top = y + 'px'; document.body.append(e); track('fly'); beep(190, .5, 'sawtooth');
   await e.animate(P.map(([X, Y], k) => ({ transform: `translate(-50%,-50%) translate(${X}px,${Y}px) rotate(${k % 2 ? -18 : 18}deg) scale(${k === P.length - 1 ? .5 : 1})`, easing: 'ease-in-out' })), { duration: ms }).finished; e.remove(); beep(160, .16, 'square');
-  flyText(x, y - 70, `${t.yum} <small>${fx(t.fly)}</small>`, true); await V.animate([{ transform: 'none' }, { transform: 'scale(1.2,1.1)' }, { transform: 'scale(.42,1.12)' }, { transform: 'scale(.5,1.06)' }, { transform: 'scale(1.1,.95)' }, { transform: 'none' }], { duration: fast ? 200 : 620 }).finished;
+  flyText(x, y - 70, `${t.yum} +${FLYPAY}${C} <small>${fx(t.fly)}</small>`, true); flyCoins(x, y, FLYPAY); await V.animate([{ transform: 'none' }, { transform: 'scale(1.2,1.1)' }, { transform: 'scale(.42,1.12)' }, { transform: 'scale(.5,1.06)' }, { transform: 'scale(1.1,.95)' }, { transform: 'none' }], { duration: fast ? 200 : 620 }).finished;
 }
 // Друзья (хомяк, кролик, крот, ёжик) тоже выбегают: каждый к своему овощу
 async function friends(r) {
@@ -180,6 +196,7 @@ function info(r) {
     const c = cardAt(sel);
     if (sel >= SIZE) { $('info').innerHTML = `<h3>${name(c.k)}, ${t.inHouse}</h3><p>${fx(c.k === 'mushroom' ? t.houseMush(HOME_MUSHROOM) : t.houseWhy)}</p>`; return; }
     $('info').innerHTML = c ? `<h3>${name(c.k)}</h3><p>${fx(text(c.k))}</p><ul>${r.w[sel].map(([n, w]) => `<li>${fx(n + ' ' + t.w[w])}</li>`).join('')}</ul>` : `<h3>${t.bed}</h3><p>${t.empty}${S.gold.includes(sel) ? t.goldbed : ''}</p>${S.land?.[sel] ? `<p><b>${t.land[S.land[sel]][0]}.</b> ${fx(t.land[S.land[sel]][1])}</p>` : ''}`;
+    $('info').insertAdjacentHTML('beforeend', markOf(sel).map(f => `<p class="mkl"><i class="${f[0] === 'd' ? 'dv' : ''}" style="background-image:url(img/${f})"></i>${t.mk[f.split('.')[0]]}</p>`).join(''));
     return;
   }
   const hearts = Object.keys(r.rows).filter(k => (S.pals[k] || 0) < 3), m = t.moves(S.left);
@@ -294,11 +311,11 @@ async function cheer(ids, words, quick) {
   const dur = ms => fast ? ms / 4 : ms;
   for (const [n, i] of ids.entries()) {
     const b = beds[i], c = S.board[i]; if (!c) continue;
-    b.classList.add('over'); b.querySelector('.veg')?.remove(); b.querySelector('.loud')?.remove(); b.insertAdjacentHTML('beforeend', veg(c.k, 'hop') + `<span class="yell">${words[n]}</span>`);
+    b.querySelector('.veg')?.remove(); b.querySelector('.loud')?.remove(); b.insertAdjacentHTML('beforeend', veg(c.k, 'hop') + `<span class="yell">${words[n]}</span>`);
     beep(520 + n * 90, .12); await wait(dur(quick ? 60 : 190));
   }
   await wait(dur(quick ? 220 : 650));
-  ids.forEach(i => { const b = beds[i], c = S.board[i]; b.classList.remove('over'); b.querySelector('.yell')?.remove(); b.querySelector('.veg')?.remove(); if (c) b.insertAdjacentHTML('beforeend', plain(c.k)); });
+  ids.forEach(i => { const b = beds[i], c = S.board[i]; b.querySelector('.yell')?.remove(); b.querySelector('.veg')?.remove(); if (c) b.insertAdjacentHTML('beforeend', plain(c.k)); });
 }
 async function collect() {
   if (busy) return; S.clue = 0; clue(); busy = true; fast = false; sel = -1; undo = null; document.body.classList.remove('picked'); $('tip').hidden = true;
@@ -314,7 +331,7 @@ async function collect() {
   for (const [n, l] of r.lines.entries()) { const [x, y] = mid(l[2]);
     if (n > 1) { l.forEach(i => { const v = beds[i].querySelector('.veg'); v?.classList.remove('hop'); void v?.offsetWidth; v?.classList.add('hop'); }); flyText(x, y, '+' + S.line + C); flyCoins(x, y, S.line); beep(880 + n * 30, .12); await wait(fast ? 40 : 130); continue; } // дальше не поют, а то долго
     await cheer(l, l.length < 5 ? t.bingo3 : t.bingoWord, n > 0); perkHop('line'); flyText(x, y, '+' + S.line + C, true); flyCoins(x, y, S.line); beep(880, .2); await wait(fast ? 60 : n ? 120 : 420); }
-  await Promise.all(flying); if (r.v.length) have(before + r.sum - 20 * r.sold.length); gotFrom = null; $('go').classList.add('won'); setTimeout(() => $('go').classList.remove('won'), 700);
+  await Promise.all(flying); if (r.v.length) have(before + r.sum - 20 * r.sold.length - r.gulpPay - r.flyPay); gotFrom = null; $('go').classList.add('won'); setTimeout(() => $('go').classList.remove('won'), 700);
   if (r.tix) { const b = $('rent').getBoundingClientRect(), q = $('tix').getBoundingClientRect(); flyTicket(b.right + 105, q.top + q.height / 2); beep(980, .25); }
   if (r.task) { const b = $('quest').getBoundingClientRect(); flyTicket(b.left - 95, b.top + b.height / 2); beep(980, .3); $('quest').classList.add('yay'); setTimeout(() => $('quest').classList.remove('yay'), 900); await wait(fast ? 200 : 800); quest(); }
   if (r.ring) { flyText(...mid(S.hid), t.ringFound, true); beep(980, .4); await wait(900); }
@@ -327,6 +344,7 @@ async function collect() {
     await W.animate([{ transform: 'none' }, { transform: `translate(${dx * .5}px,${dy * .5}px) rotate(20deg)` }, { transform: `translate(${dx}px,${dy}px) scale(0)` }], { duration: 480, easing: 'ease-in' }).finished;
     beds[z].innerHTML = ''; flyText(...a, t.yum);
   }
+  for (const q of r.gulp) await dinner(...q);
   await Promise.all(r.flies.map(([i, j], n) => catchFly(i, j, n)));
   if (r.vis) await visit(r.vis); await friends(r);
   for (const i of r.sold) { const W = beds[i].querySelector('.veg'); if (!W) continue; beep(880, .25); flyText(...mid(i), '+20' + C, true); flyCoins(...mid(i), 20); await W.animate([{ transform: 'none' }, { transform: 'translateY(-160px) scale(.4)', opacity: 0 }], { duration: fast ? 120 : 500 }).finished; W.remove(); }
